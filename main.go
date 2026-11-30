@@ -22,7 +22,7 @@ You can check, update, ... everything easily
 	Example: utils.ColorString("[light_blue]heimdall -h"),
 	RunE: func(c *cobra.Command, args []string) error {
 		if len(args) == 0 && cmd.IsTerminal() {
-			cmd.RunTui()
+			cmd.RunTui(c)
 			return nil
 		}
 		c.Help()

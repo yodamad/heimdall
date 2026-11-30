@@ -3,9 +3,11 @@ package cmd
 import (
 	"fmt"
 	"os"
+	"strings"
 
 	log "github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
+	"github.com/spf13/viper"
 	"github.com/yodamad/heimdall/commons"
 	"github.com/yodamad/heimdall/ui"
 	"github.com/yodamad/heimdall/utils"
@@ -16,7 +18,7 @@ var Tui = &cobra.Command{
 	Aliases: []string{"ui"},
 	Short:   "Navigate through your git repositories and run actions on them",
 	Run: func(cmd *cobra.Command, args []string) {
-		RunTui()
+		RunTui(cmd)
 	},
 }
 
@@ -34,8 +36,15 @@ func IsTerminal() bool {
 	return true
 }
 
-func RunTui() {
+// RunTui opens the TUI. Without -w nor a work_dir in the configuration file, it looks in the
+// current directory rather than in the home directory: that is where the user is working.
+func RunTui(c *cobra.Command) {
 	utils.UseConfig()
+	if !c.Flags().Changed("work-dir") && viper.GetString("work_dir") == "" {
+		if cwd, err := os.Getwd(); err == nil {
+			commons.WorkDir = strings.TrimSuffix(cwd, "/") + "/"
+		}
+	}
 	// From now on, nothing is printed on stdout, only in log file
 	commons.TUIMode = true
 	utils.OverrideLogFile()

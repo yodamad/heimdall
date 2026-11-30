@@ -57,7 +57,7 @@ The other commands (`git-info`, `git-clone`, `good-morning`, `env-info`) are sti
 
 ## Where to look
 
-Heimdall starts looking where it was told to: the [`work_dir`](config.md) of the configuration file, or the `-w` flag, down to the number of levels of [`-d`](#search-depth-depth-or-d). Both can be changed without leaving the TUI, and the header says where it is looking and how deep.
+Heimdall starts looking where it was told to: the `-w` flag, else the [`work_dir`](config.md) of the configuration file, else the current directory, down to the number of levels of [`-d`](#search-depth-depth-or-d). Both can be changed without leaving the TUI, and the header says where it is looking and how deep.
 
 | Key | Action |
 |---|---|
