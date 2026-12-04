@@ -77,8 +77,8 @@ Credentials
   enter        store a new secret in the keyring for the chosen platforms
   r            check the credentials again
 
-  t           switch between the light and the dark theme, for this session only
-  q           quit
+  t            switch between the light and the dark theme, for this session only
+  q            quit
 
 A folder lists its folders, then its repositories, the ones needing attention first. Nothing is fetched at startup:
 what the list knows about origin dates from the last fetch, press f to check origin.`
