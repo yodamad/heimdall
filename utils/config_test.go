@@ -815,3 +815,41 @@ func TestGetUnsetToken(t *testing.T) {
 		t.Errorf("Expected token to be '', got '%s'", token)
 	}
 }
+
+func TestSetTheme(t *testing.T) {
+	originalTheme := commons.Theme
+	defer func() {
+		commons.Theme = originalTheme
+		viper.Reset()
+	}()
+
+	for _, tc := range []struct {
+		name  string
+		asked string
+		want  string
+	}{
+		{"light", "light", commons.ThemeLight},
+		{"dark", "dark", commons.ThemeDark},
+		{"auto", "auto", commons.ThemeAuto},
+		{"the case and the spaces do not matter", "  LIGHT  ", commons.ThemeLight},
+		{"not set is auto", "", commons.ThemeAuto},
+		{"an unknown theme falls back on auto", "solarized", commons.ThemeAuto},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			viper.Reset()
+			// Seeded with a theme which is not the expected one, so that no case can pass while
+			// SetTheme leaves what a previous read had set
+			commons.Theme = commons.ThemeLight
+			if tc.want == commons.ThemeLight {
+				commons.Theme = commons.ThemeDark
+			}
+			viper.Set("theme", tc.asked)
+
+			SetTheme()
+
+			if commons.Theme != tc.want {
+				t.Errorf("Expected theme %q to give '%s', got '%s'", tc.asked, tc.want, commons.Theme)
+			}
+		})
+	}
+}

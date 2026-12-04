@@ -14,9 +14,7 @@ import (
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/muesli/termenv"
 	"github.com/yodamad/heimdall/activity"
-	"github.com/yodamad/heimdall/commons"
 	"github.com/yodamad/heimdall/creds"
 	"github.com/yodamad/heimdall/entity"
 	"github.com/yodamad/heimdall/gitops"
@@ -168,9 +166,9 @@ type model struct {
 
 // Run starts the TUI on the git folders found under root
 func Run(root string, depth int) error {
-	if commons.NoColor {
-		lipgloss.SetColorProfile(termenv.Ascii)
-	}
+	// Before the alternate screen is up, as settling the theme may ask the terminal a question
+	// and read its answer, see startTheme
+	startTheme()
 	_, err := tea.NewProgram(newModel(root, depth), tea.WithAltScreen()).Run()
 	return err
 }
@@ -565,6 +563,8 @@ func (m *model) handleKey(key tea.KeyMsg) tea.Cmd {
 		return m.setDepth(m.depth + 1)
 	case "-":
 		return m.setDepth(m.depth - 1)
+	case "t":
+		m.switchTheme()
 	case "esc":
 		if m.filter.Value() != "" {
 			m.filter.SetValue("")
