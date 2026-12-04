@@ -29,6 +29,8 @@ The state of each repository is written in plain words on its right, in a color 
 | Green | Up to date |
 | Grey | Nothing to do, but it can't be told to be up to date : no remote, branch not on origin, or last fetch more than a day old |
 
+These colors adapt to the background of your terminal, see [Theme](#theme).
+
 While an action is running on a repository, its state is replaced by what is being done. Then the result of the action is displayed instead, until the next one.
 
 The line at the bottom of the screen always shows the last thing Heimdall did, so that a run on many repositories is never silent : the header keeps the count of how many are done, the bottom line says what just happened. Press ++shift+l++ for the whole history.
@@ -52,6 +54,7 @@ The other commands (`git-info`, `git-clone`, `good-morning`, `env-info`) are sti
 | ++z++ | Collapse / expand all the folders |
 | ++slash++ | Filter repositories by path |
 | ++esc++ | Clear the filter, then the selection |
+| ++t++ | Switch between the light and the dark [theme](#theme) |
 | ++question++ | Help |
 | ++q++ | Quit |
 
@@ -68,6 +71,14 @@ Looking elsewhere drops the whole list and builds it again, so it is refused whi
 
 !!!info "For the session only"
     Neither key writes anything: the configuration file is left alone, and the next start reads `work_dir` and `-d` again. Set `work_dir` in the [configuration file](config.md) to always start somewhere else.
+
+## Theme
+
+Heimdall is drawn in one of two themes, a dark one and a light one. It reads the background of your terminal at startup and picks the one which can be read on it. Both tell the same things in the same colors, brightly on a dark background and darkened on a light one.
+
+From the list, as ++d++ and ++plus++ / ++minus++ are, ++t++ switches to the other and the line at the bottom of the screen says which one is now in use. It writes nothing : set [`theme`](config.md#theme) in the configuration file to always start in one of them, which is also the answer for a terminal which does not tell its background, as those are taken to be dark.
+
+With [`--no-color`](flags.md#no-color-mode-no-color-or-n) nothing is colored at all, so there is no theme to switch : ++t++ says so and changes nothing.
 
 ## Selection
 
@@ -190,4 +201,4 @@ Once the TUI is up, ++plus++ and ++minus++ change the depth without restarting, 
 
 ### Global flags
 
-The [global flags](flags.md) are available too. With `--no-color`, the states are told by their text only and the colored band is not displayed.
+The [global flags](flags.md) are available too. With `--no-color`, the states are told by their text only and the colored band is not displayed, and it wins over the [theme](#theme) : there is nothing left to switch.

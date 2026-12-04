@@ -24,16 +24,26 @@ const (
 // A fetch older than this is not trusted anymore
 const staleAfter = 24 * time.Hour
 
+// Every color of the TUI is an AdaptiveColor : lipgloss picks its Light or its Dark side at every
+// render, from a flag of the renderer which theme.go pins once at startup. So the theme is
+// switched by setting that flag, and the next render repaints the screen : no style is built per
+// theme, and nothing here is read twice. A pair always keeps one hue, so that the color table of
+// the documentation stays true on both themes : what is bright on a dark terminal is the same
+// color, darkened, on a light one. Anything added here needs both sides filled in, as a missing
+// one is neither a compile error nor a failing test, only a color missing on one theme.
+
 // What is secondary, or not known yet
-var dimColor = lipgloss.Color("#6E7B8B")
+var dimColor = lipgloss.AdaptiveColor{Light: "#6B7684", Dark: "#6E7B8B"}
 
 // The state colors, from warm to cold as urgency decreases. They are used for the state only.
-var stateColors = map[state]lipgloss.Color{
-	stateBroken:  lipgloss.Color("#E5484D"),
-	stateBehind:  lipgloss.Color("#F5A524"),
-	stateDirty:   lipgloss.Color("#E9D66B"),
-	stateAhead:   lipgloss.Color("#5BC8AF"),
-	stateClean:   lipgloss.Color("#6BBF59"),
+// Typed as AdaptiveColor rather than as the TerminalColor interface, so that a color with a dark
+// side only cannot be slipped in where these flow.
+var stateColors = map[state]lipgloss.AdaptiveColor{
+	stateBroken:  {Light: "#B3261E", Dark: "#E5484D"},
+	stateBehind:  {Light: "#B45309", Dark: "#F5A524"},
+	stateDirty:   {Light: "#7A6A00", Dark: "#E9D66B"},
+	stateAhead:   {Light: "#0F766E", Dark: "#5BC8AF"},
+	stateClean:   {Light: "#2E7D32", Dark: "#6BBF59"},
 	stateLoading: dimColor,
 }
 
@@ -54,15 +64,18 @@ var (
 	boldStyle = lipgloss.NewStyle().Bold(true)
 	// What is happening right now must be read at a glance: a badge in the header,
 	// a bright line for a row being worked on, and a filled bar for a notice
-	activityStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#10141C")).Background(stateColors[stateBehind])
-	busyStyle     = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#9DB8FF"))
-	noticeStyle   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#10141C")).Background(stateColors[stateBehind])
+	activityStyle = lipgloss.NewStyle().Bold(true).Foreground(inkColor).Background(stateColors[stateBehind])
+	busyStyle     = lipgloss.NewStyle().Bold(true).Foreground(flightColor)
+	noticeStyle   = lipgloss.NewStyle().Bold(true).Foreground(inkColor).Background(stateColors[stateBehind])
 	selectColor   = lipgloss.AdaptiveColor{Light: "#2F5FD0", Dark: "#9DB8FF"}
 	cursorColor   = lipgloss.AdaptiveColor{Light: "#DDE3EC", Dark: "#2B3340"}
+	// The ink written on a filled badge or bar, never on the background of the terminal : it is
+	// the one color which is light on a light terminal, as the fill under it is dark there
+	inkColor = lipgloss.AdaptiveColor{Light: "#F5F7FA", Dark: "#10141C"}
 	// The meter of the run panel is read as the band under the header : what is done in the color
 	// of a repository needing nothing, what is in flight in the color of a repository worked on,
 	// and what is left in the quiet track the cursor is drawn on
-	flightColor = lipgloss.Color("#9DB8FF")
+	flightColor = lipgloss.AdaptiveColor{Light: "#2F5FD0", Dark: "#9DB8FF"}
 	trackColor  = lipgloss.AdaptiveColor{Light: "#DDE3EC", Dark: "#2B3340"}
 )
 

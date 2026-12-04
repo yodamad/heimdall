@@ -77,6 +77,7 @@ Credentials
   enter        store a new secret in the keyring for the chosen platforms
   r            check the credentials again
 
+  t           switch between the light and the dark theme, for this session only
   q           quit
 
 A folder lists its folders, then its repositories, the ones needing attention first. Nothing is fetched at startup:
@@ -145,7 +146,7 @@ func (m *model) View() string {
 }
 
 func (m *model) headerLine() string {
-	badge := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#10141C")).Background(selectColor)
+	badge := lipgloss.NewStyle().Bold(true).Foreground(inkColor).Background(selectColor)
 	if commons.NoColor {
 		badge = lipgloss.NewStyle().Bold(true).Reverse(true)
 	}
@@ -773,7 +774,7 @@ func (m *model) detailContent(r *row) string {
 		}
 	}
 
-	commits := func(title string, nb int, color lipgloss.Color, commits []string) {
+	commits := func(title string, nb int, color lipgloss.AdaptiveColor, commits []string) {
 		if len(commits) == 0 {
 			return
 		}
