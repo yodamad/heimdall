@@ -28,23 +28,55 @@ const staleAfter = 24 * time.Hour
 // render, from a flag of the renderer which theme.go pins once at startup. So the theme is
 // switched by setting that flag, and the next render repaints the screen : no style is built per
 // theme, and nothing here is read twice. A pair always keeps one hue, so that the color table of
-// the documentation stays true on both themes : what is bright on a dark terminal is the same
-// color, darkened, on a light one. Anything added here needs both sides filled in, as a missing
+// the documentation stays true on both themes : what is bright on the dark surface is the same
+// color, darkened, on the light one. Anything added here needs both sides filled in, as a missing
 // one is neither a compile error nor a failing test, only a color missing on one theme.
+//
+// Heimdall paints its own surface, see surface.go, so every value below is read against
+// surfaceColor and against cursorColor, never against the background of the terminal. That is
+// what makes a theme a theme : the light one is light on any terminal. Every ink clears 4.5:1 on
+// both, except the two which are drawn bold on the cursor band, where the floor for bold text is
+// 3:1. The inks also stay at least 22 apart in dE76, so they are told apart and not only read.
 
-// What is secondary, or not known yet
-var dimColor = lipgloss.AdaptiveColor{Light: "#6B7684", Dark: "#6E7B8B"}
+// The surface Heimdall draws on, and the whole reason the themes are themes : the light side is a
+// pale cold sky, the dark side the night it was already tuned for. Painted by surface.go only.
+var surfaceColor = lipgloss.AdaptiveColor{Light: "#EAEFF5", Dark: "#10141C"}
+
+// What is secondary, or not known yet. The dark side is lifted from the #6E7B8B it used to be,
+// which read at 4.28:1 on the surface and so was under the bar the rest of the palette holds.
+var dimColor = lipgloss.AdaptiveColor{Light: "#59626E", Dark: "#7F8B99"}
 
 // The state colors, from warm to cold as urgency decreases. They are used for the state only.
 // Typed as AdaptiveColor rather than as the TerminalColor interface, so that a color with a dark
 // side only cannot be slipped in where these flow.
+//
+// The dark sides are the ones Heimdall has always had. The light sides are darkened for the light
+// surface, which is a shade below white : the values tuned against white itself sat just under
+// 4.5:1 once the surface was painted under them.
 var stateColors = map[state]lipgloss.AdaptiveColor{
 	stateBroken:  {Light: "#B3261E", Dark: "#E5484D"},
-	stateBehind:  {Light: "#B45309", Dark: "#F5A524"},
-	stateDirty:   {Light: "#7A6A00", Dark: "#E9D66B"},
-	stateAhead:   {Light: "#0F766E", Dark: "#5BC8AF"},
-	stateClean:   {Light: "#2E7D32", Dark: "#6BBF59"},
+	stateBehind:  {Light: "#A64A08", Dark: "#F5A524"},
+	stateDirty:   {Light: "#6F6100", Dark: "#E9D66B"},
+	stateAhead:   {Light: "#0E6D65", Dark: "#5BC8AF"},
+	stateClean:   {Light: "#296E2C", Dark: "#6BBF59"},
 	stateLoading: dimColor,
+}
+
+// The two states drawn bold. Urgency is carried by weight and not by a brighter color : a
+// saturated red cannot be made as luminous as a pale yellow without turning pink, so pushing the
+// contrast of what matters most is what washes it out. Bold also lowers the floor these two have
+// to clear on the cursor band to 3:1, which is what lets stateBroken keep its own red.
+var boldStates = map[state]bool{stateBroken: true, stateBehind: true}
+
+// stateStyle is how a state is written: in its own color, and bold when it is one of the two
+// which are urgent. Everything naming a state in words goes through this, so that the weight
+// cannot be given to one of them and forgotten on another.
+func stateStyle(st state) lipgloss.Style {
+	style := lipgloss.NewStyle().Foreground(stateColors[st])
+	if boldStates[st] {
+		style = style.Bold(true)
+	}
+	return style
 }
 
 var stateNames = map[state]string{
@@ -67,16 +99,23 @@ var (
 	activityStyle = lipgloss.NewStyle().Bold(true).Foreground(inkColor).Background(stateColors[stateBehind])
 	busyStyle     = lipgloss.NewStyle().Bold(true).Foreground(flightColor)
 	noticeStyle   = lipgloss.NewStyle().Bold(true).Foreground(inkColor).Background(stateColors[stateBehind])
-	selectColor   = lipgloss.AdaptiveColor{Light: "#2F5FD0", Dark: "#9DB8FF"}
-	cursorColor   = lipgloss.AdaptiveColor{Light: "#DDE3EC", Dark: "#2B3340"}
-	// The ink written on a filled badge or bar, never on the background of the terminal : it is
-	// the one color which is light on a light terminal, as the fill under it is dark there
-	inkColor = lipgloss.AdaptiveColor{Light: "#F5F7FA", Dark: "#10141C"}
+	selectColor = lipgloss.AdaptiveColor{Light: "#2D5AC6", Dark: "#9DB8FF"}
+	// The band the cursor is drawn on : it sinks on the light surface and lifts on the dark one,
+	// both meaning "this row is the one". It is as far from the surface as it can go and still
+	// leave every ink readable on top of it, which is not very far : stateBroken reads at 4.71:1
+	// on the surface, so it is the red which caps the band, and pushing the band further would
+	// mean giving that red up. It is 1.18:1 from the surface on the dark theme and 1.19:1 on the
+	// light one. A left edge mark in selectColor would carry the row better than the band does,
+	// but it costs a column in three different row builders, so it is left out of this change.
+	cursorColor = lipgloss.AdaptiveColor{Light: "#D3DDE9", Dark: "#1C2430"}
+	// The ink written on a filled badge or bar. It is the surface itself, so a filled element
+	// reads as a hole cut in the sky rather than a sticker laid on it.
+	inkColor = surfaceColor
 	// The meter of the run panel is read as the band under the header : what is done in the color
 	// of a repository needing nothing, what is in flight in the color of a repository worked on,
 	// and what is left in the quiet track the cursor is drawn on
-	flightColor = lipgloss.AdaptiveColor{Light: "#2F5FD0", Dark: "#9DB8FF"}
-	trackColor  = lipgloss.AdaptiveColor{Light: "#DDE3EC", Dark: "#2B3340"}
+	flightColor = selectColor
+	trackColor  = cursorColor
 )
 
 func behind(gf entity.GitFolder) int {

@@ -39,7 +39,7 @@ For each platform, you can define the following elements (some can reference an 
 
 ## Theme
 
-The theme the [TUI](tui.md#theme) is drawn in.
+The theme the [TUI](tui.md#theme) is drawn in. Heimdall paints its own background, so this decides the colors on the screen and not only the ink: the light theme is light on any terminal.
 
 ```yaml
 theme: light
@@ -47,8 +47,8 @@ theme: light
 
 | Value | Description |
 |---------|-------------|
-| `auto` | Read the background of the terminal and pick the theme which can be read on it. The default, and what a terminal which does not tell its background gets : dark |
-| `light` | Always start in the light theme, for a light terminal which stays silent |
+| `auto` | Read the background of the terminal and start in the theme which matches it, so that Heimdall blends in. The default, and what a terminal which does not tell its background gets : dark |
+| `light` | Always start in the light theme |
 | `dark` | Always start in the dark theme |
 
 Whatever this says, ++t++ switches to the other theme while the TUI is running, and `--no-color` leaves nothing to color at all. An unknown value is reported at startup and read as `auto`.

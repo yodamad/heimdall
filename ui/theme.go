@@ -61,6 +61,16 @@ func toggleTheme() string {
 	return themeName(darkTheme)
 }
 
+// surfaceHex is the side of surfaceColor the theme in force draws on. It is read as a string
+// rather than through lipgloss because painting needs the escape sequence itself, see
+// surface.go : lipgloss resolves an AdaptiveColor only while rendering a style.
+func surfaceHex() string {
+	if darkTheme {
+		return surfaceColor.Dark
+	}
+	return surfaceColor.Light
+}
+
 // themeName is what a theme is called, both to the user and in the configuration file
 func themeName(dark bool) string {
 	if dark {

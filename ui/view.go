@@ -142,7 +142,10 @@ func (m *model) View() string {
 	}
 	body = append(body[:m.paneH-len(panel)], panel...)
 
-	return m.headerLine() + "\n" + m.bridgeLine() + "\n\n" + strings.Join(body[:m.paneH], "\n") + "\n" + m.statusLine() + "\n" + m.keysLine()
+	frame := m.headerLine() + "\n" + m.bridgeLine() + "\n\n" + strings.Join(body[:m.paneH], "\n") + "\n" + m.statusLine() + "\n" + m.keysLine()
+	// Painted here and nowhere else : the frame is whole at this point, the panes it holds
+	// included, so one pass fills every line of every screen. See surface.go.
+	return paintSurface(frame, m.width)
 }
 
 func (m *model) headerLine() string {
@@ -185,7 +188,7 @@ func (m *model) headerLine() string {
 	byState := m.countByState()
 	for st := stateBroken; st <= stateLoading; st++ {
 		if byState[st] > 0 {
-			counts = append(counts, count{strconv.Itoa(byState[st]) + " " + stateNames[st], lipgloss.NewStyle().Foreground(stateColors[st])})
+			counts = append(counts, count{strconv.Itoa(byState[st]) + " " + stateNames[st], stateStyle(st)})
 		}
 	}
 
@@ -377,7 +380,10 @@ func (m *model) keysLine() string {
 
 func (m *model) listLines() []string {
 	if m.discovering {
-		return []string{" " + m.spin.View() + " Looking for git folders in " + m.root}
+		// Fitted like the other lines of the list: a long root would otherwise run past the
+		// width, wrap, and tear the painted surface, which cannot cut a line back without
+		// eating an escape sequence
+		return []string{fit(" "+m.spin.View()+" Looking for git folders in "+m.root, m.listW)}
 	}
 	if len(m.rows) == 0 {
 		return []string{
@@ -496,7 +502,7 @@ func (m *model) folderLine(at listLine, isCursor bool) string {
 		for st := stateBroken; st < stateClean; st++ {
 			text := "   " + strconv.Itoa(len(byState[st])) + " " + stateNames[st]
 			if len(byState[st]) > 0 && used+lipgloss.Width(text) <= m.listW {
-				line += paint(lipgloss.NewStyle().Foreground(stateColors[st]), text)
+				line += paint(stateStyle(st), text)
 				used += lipgloss.Width(text)
 			}
 		}
@@ -514,7 +520,7 @@ func (m *model) folderContent(folder string) string {
 		if len(rows) == 0 {
 			continue
 		}
-		b.WriteString("\n" + lipgloss.NewStyle().Foreground(stateColors[st]).Render(strconv.Itoa(len(rows))+" "+stateNames[st]) + "\n")
+		b.WriteString("\n" + stateStyle(st).Render(strconv.Itoa(len(rows))+" "+stateNames[st]) + "\n")
 		for _, r := range rows {
 			// The heading already tells the state of the ones which need nothing
 			text := stateText(r)
@@ -602,7 +608,7 @@ func (m *model) rowLine(r *row, depth int, isCursor bool) string {
 		nameStyle = lipgloss.NewStyle().Foreground(selectColor).Bold(true)
 	}
 
-	text, textStyle := stateText(r), lipgloss.NewStyle().Foreground(stateColors[st])
+	text, textStyle := stateText(r), stateStyle(st)
 	// Green is kept for what is known to be up to date
 	if st == stateClean && text != "up to date" {
 		textStyle = dimStyle
@@ -664,7 +670,7 @@ func verdict(r *row) string {
 		if len(parts) == 0 {
 			text = strings.ToUpper(text[:1]) + text[1:]
 		}
-		parts = append(parts, lipgloss.NewStyle().Foreground(stateColors[st]).Render(text))
+		parts = append(parts, stateStyle(st).Render(text))
 	}
 	if nbBehind > 0 {
 		part(stateBehind, plural(nbBehind, "commit", "commits")+" behind "+commons.RemoteName)
