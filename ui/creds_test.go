@@ -85,8 +85,15 @@ func TestTheCursorBandCoversTheWholeCredentialsRow(t *testing.T) {
 	// A screen too narrow for the detail leaves the row short of the width, so the band is carried
 	// to the end by a pad span instead of by what the row holds
 	m.width = 45
-	if got := lipgloss.Width(m.credLine(0, result)); got != m.width-1 {
+	narrow := m.credLine(0, result)
+	if got := lipgloss.Width(narrow); got != m.width-1 {
 		t.Errorf("on a narrow screen the banded row is %d wide, want %d", got, m.width-1)
+	}
+	// The width alone says nothing about the pad : a row the detail filled reaches it too, and
+	// the loop above cannot see the pad either, as an unpainted one is the last split element.
+	// A row whose closing span was painted ends on a reset, one closed with bare spaces does not.
+	if !strings.HasSuffix(narrow, ansiReset) {
+		t.Errorf("the pad closing the narrow row is not banded: %q", show(narrow))
 	}
 
 	// A row which is not the cursor's is neither banded nor padded

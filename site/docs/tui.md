@@ -206,4 +206,4 @@ Once the TUI is up, ++plus++ and ++minus++ change the depth without restarting, 
 
 ### Global flags
 
-The [global flags](flags.md) are available too. With `--no-color`, the states are told by their text only and the colored band is not displayed, and it wins over the [theme](#theme) : there is nothing left to switch.
+The [global flags](flags.md) are available too. With `--no-color`, the states are told by their text only and the colored band is not displayed.

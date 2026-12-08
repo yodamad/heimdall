@@ -16,8 +16,11 @@ import (
 // there, so a wrapped band shows as a stripe over the first span and nothing else.
 //
 // Every row builder takes its paint from here rather than closing over the rule itself, so that
-// one of them cannot quietly lose a case the others have : with --no-color there is no color to
-// lay a band in, and the row is reversed instead.
+// one of them cannot quietly lose a case the others have : where there is no color to lay a band
+// in, the row is meant to be reversed instead. Meant to be, because the profile which drops the
+// color drops the reverse with it, so that arm paints nothing as things stand. Nor is --no-color
+// the only way into it. That is a defect of its own, older than the themes and wider than the
+// flag, and it is not the band's to fix.
 func bandPaint(isCursor bool) func(lipgloss.Style, string) string {
 	return func(style lipgloss.Style, text string) string {
 		if isCursor && commons.NoColor {
