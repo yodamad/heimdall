@@ -7,6 +7,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/muesli/termenv"
 	"github.com/yodamad/heimdall/commons"
 )
 
@@ -21,9 +22,10 @@ func TestMain(m *testing.M) {
 }
 
 // keepTheme puts the dark theme back once the test is over, so that one test does not decide the
-// colors of the next
+// colors of the next. The profile goes back with it, as startTheme sets it for --no-color.
 func keepTheme(t *testing.T) {
 	t.Helper()
+	keepProfile(t)
 	theme, noColor := commons.Theme, commons.NoColor
 	t.Cleanup(func() {
 		commons.Theme, commons.NoColor = theme, noColor
@@ -42,6 +44,7 @@ func TestStartThemeFollowsTheConfiguredTheme(t *testing.T) {
 	} {
 		t.Run(tc.theme, func(t *testing.T) {
 			keepTheme(t)
+			useProfile(t, termenv.TrueColor)
 			commons.NoColor = false
 			// Started on the other theme, so that the case cannot pass while startTheme leaves
 			// the theme as it found it
@@ -66,6 +69,7 @@ func TestStartThemeFollowsTheConfiguredTheme(t *testing.T) {
 // rather than the theme Heimdall happens to be tuned for.
 func TestStartThemeFollowsTheTerminalWhenAuto(t *testing.T) {
 	keepTheme(t)
+	useProfile(t, termenv.TrueColor)
 	commons.NoColor = false
 	commons.Theme = commons.ThemeAuto
 	// A pinned background is what lipgloss answers instead of asking the terminal, which a test
@@ -80,25 +84,42 @@ func TestStartThemeFollowsTheTerminalWhenAuto(t *testing.T) {
 	}
 }
 
-// --no-color wins over everything : there is nothing left to draw a theme with
+// The ways there are to end up with no color : the flag, and everything which only shows in the
+// profile, NO_COLOR, CLICOLOR=0 or TERM=dumb
+var colorless = []struct {
+	name    string
+	noColor bool
+	profile termenv.Profile
+}{
+	{"--no-color", true, termenv.TrueColor},
+	{"colorless profile", false, termenv.Ascii},
+}
+
+// Having no color wins over everything : there is nothing left to draw a theme with
 func TestStartThemeIgnoresTheThemeWithoutColors(t *testing.T) {
-	keepTheme(t)
-	commons.NoColor = true
-	commons.Theme = commons.ThemeLight
-	// Started light, so that both the theme and the background have to be moved to pass
-	darkTheme = false
-	lipgloss.SetHasDarkBackground(false)
+	for _, tc := range colorless {
+		t.Run(tc.name, func(t *testing.T) {
+			keepTheme(t)
+			useProfile(t, tc.profile)
+			commons.NoColor = tc.noColor
+			commons.Theme = commons.ThemeLight
+			// Started light, so that both the theme and the background have to be moved to pass
+			darkTheme = false
+			lipgloss.SetHasDarkBackground(false)
 
-	startTheme()
+			startTheme()
 
-	// Pinned, so that no adaptive color asks the terminal a question whose answer is dropped
-	if !darkTheme || !lipgloss.HasDarkBackground() {
-		t.Error("--no-color should pin the background and ignore the theme asked for")
+			// Pinned, so that no adaptive color asks the terminal a question whose answer is dropped
+			if !darkTheme || !lipgloss.HasDarkBackground() {
+				t.Error("without colors the background should be pinned and the theme asked for ignored")
+			}
+		})
 	}
 }
 
 func TestToggleThemeGoesFromOneToTheOtherAndBack(t *testing.T) {
 	keepTheme(t)
+	useProfile(t, termenv.TrueColor)
 	commons.NoColor = false
 	commons.Theme = commons.ThemeDark
 	startTheme()
@@ -119,14 +140,20 @@ func TestToggleThemeGoesFromOneToTheOtherAndBack(t *testing.T) {
 }
 
 func TestToggleThemeDoesNothingWithoutColors(t *testing.T) {
-	keepTheme(t)
-	commons.NoColor = true
+	for _, tc := range colorless {
+		t.Run(tc.name, func(t *testing.T) {
+			keepTheme(t)
+			useProfile(t, tc.profile)
+			commons.NoColor = tc.noColor
+			startTheme()
 
-	if name := toggleTheme(); name != "" {
-		t.Errorf("there is no theme to switch to with --no-color, got %q", name)
-	}
-	if !darkTheme || !lipgloss.HasDarkBackground() {
-		t.Error("--no-color should leave the background alone")
+			if name := toggleTheme(); name != "" {
+				t.Errorf("there is no theme to switch to without colors, got %q", name)
+			}
+			if !darkTheme || !lipgloss.HasDarkBackground() {
+				t.Error("without colors the background should be left alone")
+			}
+		})
 	}
 }
 
@@ -134,6 +161,7 @@ func TestToggleThemeDoesNothingWithoutColors(t *testing.T) {
 // so that the switch is never silent on a terminal where the colors are hard to tell apart.
 func TestTheTKeySwitchesTheThemeAndSaysSo(t *testing.T) {
 	keepTheme(t)
+	useProfile(t, termenv.TrueColor)
 	commons.NoColor = false
 	commons.Theme = commons.ThemeDark
 	startTheme()
@@ -159,24 +187,31 @@ func TestTheTKeySwitchesTheThemeAndSaysSo(t *testing.T) {
 }
 
 func TestTheTKeySaysWhenThereIsNoThemeToSwitch(t *testing.T) {
-	keepTheme(t)
-	commons.NoColor = true
+	for _, tc := range colorless {
+		t.Run(tc.name, func(t *testing.T) {
+			keepTheme(t)
+			useProfile(t, tc.profile)
+			commons.NoColor = tc.noColor
+			startTheme()
 
-	m := newModel(t.TempDir()+"/", 1)
-	m.Update(tea.WindowSizeMsg{Width: 100, Height: 24})
+			m := newModel(t.TempDir()+"/", 1)
+			m.Update(tea.WindowSizeMsg{Width: 100, Height: 24})
 
-	press(m, "t")
-	if !darkTheme {
-		t.Error("--no-color should leave the theme alone")
-	}
-	if !strings.Contains(m.status, "--no-color") {
-		t.Errorf("the notice should say why nothing happened : %q", m.status)
+			press(m, "t")
+			if !darkTheme {
+				t.Error("without colors the theme should be left alone")
+			}
+			if !strings.Contains(m.status, "no theme to switch") {
+				t.Errorf("the notice should say why nothing happened : %q", m.status)
+			}
+		})
 	}
 }
 
 // The t key is a key of the list : it must stay typeable where text is expected
 func TestTIsTypedInThePrompts(t *testing.T) {
 	keepTheme(t)
+	useProfile(t, termenv.TrueColor)
 	commons.NoColor = false
 	commons.Theme = commons.ThemeDark
 	startTheme()

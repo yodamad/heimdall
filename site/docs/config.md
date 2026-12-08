@@ -51,7 +51,7 @@ theme: light
 | `light` | Always start in the light theme |
 | `dark` | Always start in the dark theme |
 
-Whatever this says, ++t++ switches to the other theme while the TUI is running, and `--no-color` leaves nothing to color at all. An unknown value is reported at startup and read as `auto`.
+Whatever this says, ++t++ switches to the other theme while the TUI is running. [Without colors](tui.md#theme), as with `--no-color` or `NO_COLOR`, there is no theme at all. An unknown value is reported at startup and read as `auto`.
 
 !!!info "For the TUI only"
     The other commands (`git-info`, `git-clone`, `good-morning`, `env-info`) write colored lines which this element does not apply to. Use [`--no-color`](flags.md#no-color-mode-no-color-or-n) to turn their colors off.
