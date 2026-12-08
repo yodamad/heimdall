@@ -71,8 +71,9 @@ func TestTheCursorBandCoversTheWholeCredentialsRow(t *testing.T) {
 	if len(spans) < 4 {
 		t.Fatalf("the row holds %d span(s), too few for this to prove anything: %q", len(spans), show(row))
 	}
-	// Not a count : every span but the one closing the row has to state the band for itself, so
-	// that losing it on any one of them is caught and not only on the first
+	// Not a count : every span of the row has to state the band for itself, so that losing it on
+	// any one of them is caught and not only on the first. What the split leaves out is the empty
+	// tail after the reset closing the row, not a span.
 	for i, span := range spans[:len(spans)-1] {
 		if !strings.Contains(span, band) {
 			t.Errorf("span %d of the row is not banded, so the band stops there: %q", i, show(span))
@@ -88,27 +89,28 @@ func TestTheCursorBandCoversTheWholeCredentialsRow(t *testing.T) {
 	narrow := m.credLine(0, result)
 	// Two columns wider and there is room for the detail again, which closes the row by itself :
 	// the width below would still be right and the pad would never be built, so the premise is
-	// checked rather than assumed. The detail is looked for by its color and not by its words,
-	// which the narrow fit would have cut off anyway.
-	if dim := lipgloss.ColorProfile().Color(dimColor.Dark).Sequence(false); strings.Contains(narrow, dim) {
+	// checked rather than assumed. Counted in spans : the detail cannot be looked for by its
+	// words, which the narrow fit cuts off, nor by its color, which the status span wears too
+	// whenever the status is one of the quiet ones.
+	if narrowSpans := strings.Split(narrow, ansiReset); len(narrowSpans) >= len(spans) {
 		t.Fatalf("the narrow row still holds the detail, so it is not the pad being tested: %q", show(narrow))
 	}
 	if got := lipgloss.Width(narrow); got != m.width-1 {
 		t.Errorf("on a narrow screen the banded row is %d wide, want %d", got, m.width-1)
 	}
-	// The width says nothing about the pad, and the loop above cannot see it either, as the pad
-	// is the last of the split. The closing span has to carry the band itself : a pad merely
-	// styled, in dimStyle say, would end on a reset like a banded one and prove nothing.
+	// The width says nothing about the pad, and the loop above cannot see an unpainted one, which
+	// is the empty-tail position of the split. The closing span has to carry the band itself : a
+	// pad merely styled, in a color which is not the band, ends on a reset like a banded one.
 	closing := strings.Split(strings.TrimSuffix(narrow, ansiReset), ansiReset)
 	if last := closing[len(closing)-1]; !strings.Contains(last, band) {
 		t.Errorf("the pad closing the narrow row is not banded: %q", show(narrow))
 	}
 
-	// A row which is not the cursor's is neither banded nor padded. It is picked as well, so that
-	// the cursor is the only thing left telling the two rows apart : a band wired to the
-	// selection instead would otherwise sail through this.
-	m.credPicked["gitlab.test"] = true
-	other := m.credLine(1, creds.Result{Host: "gitlab.test", Status: creds.StatusValid})
+	// A row which is not the cursor's is neither banded nor padded. It is the same row in every
+	// other way, the same platform picked the same way, so its index is the only thing left
+	// telling the two apart : against a different platform, a band wired to the selection or to
+	// the row having a detail would sail through this.
+	other := m.credLine(1, result)
 	if strings.Contains(other, band) {
 		t.Errorf("a row which is not under the cursor carries the band: %q", show(other))
 	}
