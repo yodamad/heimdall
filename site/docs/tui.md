@@ -83,7 +83,7 @@ At startup Heimdall reads the background of your terminal and starts in the them
 !!!warning "A painted background is not transparent"
     Heimdall fills the screen, so a translucent terminal shows nothing through while it is open. Use [`--no-color`](flags.md#no-color-mode-no-color-or-n) if you would rather keep it.
 
-With [`--no-color`](flags.md#no-color-mode-no-color-or-n) nothing is colored at all, so there is no theme to switch : ++t++ says so and changes nothing.
+Without colors there is no theme to switch: ++t++ says so and changes nothing. That is the case with [`--no-color`](flags.md#no-color-mode-no-color-or-n), with `NO_COLOR` or `CLICOLOR=0` set, and on a terminal which takes no color, such as `TERM=dumb` or plain `TERM=xterm`.
 
 ## Selection
 

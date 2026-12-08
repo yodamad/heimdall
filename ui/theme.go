@@ -11,9 +11,9 @@ import (
 // color picks its side at every render, so the next one repaints the whole screen. Nothing else
 // has to be rebuilt, and no style is kept per theme.
 //
-// Which theme it is, is decided once and in this file only : --no-color first, as it leaves
-// nothing to color, then the theme of the configuration file, then the terminal itself. The t
-// key flips it afterwards.
+// Which theme it is, is decided once and in this file only : having no color at all comes first,
+// as it leaves nothing to color, then the theme of the configuration file, then the terminal
+// itself. The t key flips it afterwards.
 
 // darkTheme is the theme in force. It is the answer to the question lipgloss would have to ask
 // the terminal again, so it is kept here and never read back from lipgloss : asking is what
@@ -27,6 +27,8 @@ var darkTheme = true
 func startTheme() {
 	if commons.NoColor {
 		lipgloss.SetColorProfile(termenv.Ascii)
+	}
+	if asciiProfile() {
 		// Pinned although nothing is colored : an adaptive color still asks the renderer which
 		// background it is on before the profile gets to drop the color, so without this the
 		// first render would ask the terminal a question nobody uses the answer to. The theme is
@@ -51,9 +53,10 @@ func startTheme() {
 }
 
 // toggleTheme goes from one theme to the other and says which one is now in force. It returns
-// nothing to say when there is no theme to switch, which is when colors are off altogether.
+// nothing to say when there is no theme to switch, which is when nothing can be colored : the
+// profile is asked, as --no-color is only one of the ways there, see asciiProfile.
 func toggleTheme() string {
-	if commons.NoColor {
+	if asciiProfile() {
 		return ""
 	}
 	darkTheme = !darkTheme
@@ -94,7 +97,7 @@ func themeName(dark bool) string {
 func (m *model) switchTheme() {
 	name := toggleTheme()
 	if name == "" {
-		m.status = "Nothing is colored with --no-color, so there is no theme to switch"
+		m.status = "Colors are off, so there is no theme to switch"
 		return
 	}
 	// The list, the details and the run panel are rendered again at every key, the activity pane
