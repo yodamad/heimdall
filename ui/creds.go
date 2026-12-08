@@ -240,15 +240,7 @@ func (m *model) credsLines() []string {
 
 func (m *model) credLine(index int, result creds.Result) string {
 	isCursor := index == m.credCursor
-	// The band is laid on every span, the way rowLine lays it, and not on the composed line : a
-	// style wrapping a line which already holds spans ends at the first inner reset, so the band
-	// would stop at the host and leave the rest of the row sitting on the surface.
-	paint := func(style lipgloss.Style, text string) string {
-		if isCursor {
-			style = style.Background(cursorColor)
-		}
-		return style.Render(text)
-	}
+	paint := bandPaint(isCursor)
 	plain := lipgloss.NewStyle()
 
 	box, hostStyle := "[ ]", plain
@@ -260,7 +252,7 @@ func (m *model) credLine(index int, result creds.Result) string {
 	line := paint(plain, " "+box+" ") +
 		paint(hostStyle, fit(result.Host, hostWidth)) +
 		paint(plain, " ") +
-		paint(credStateStyle(result), fit(result.Status.Label(), 12))
+		paint(credStateStyle(result.Status), fit(result.Status.Label(), 12))
 
 	detail := result.Detail
 	if detail == "" && result.User != "" {
@@ -272,9 +264,8 @@ func (m *model) credLine(index int, result creds.Result) string {
 	if room := m.width - lipgloss.Width(line) - 3; room > 10 {
 		line += paint(plain, "  ") + paint(dimStyle, fit(detail, room))
 	}
-	// The band runs to the end of the row, as it did when it wrapped a line padded to the full
-	// width. A row wider than the screen is left alone rather than cut, as cutting it would eat
-	// an escape sequence, see surface.go.
+	// The band runs to the end of the row. A row wider than the screen is left alone rather than
+	// cut, as cutting it would eat an escape sequence, see surface.go.
 	if pad := m.width - 1 - lipgloss.Width(line); isCursor && pad > 0 {
 		line += paint(plain, strings.Repeat(" ", pad))
 	}
@@ -283,8 +274,8 @@ func (m *model) credLine(index int, result creds.Result) string {
 
 // credStateStyle is how the status of a credential is written. It hands back the style rather
 // than the rendered words, so that credLine can lay the cursor band on it.
-func credStateStyle(result creds.Result) lipgloss.Style {
-	switch result.Status {
+func credStateStyle(status creds.Status) lipgloss.Style {
+	switch status {
 	case creds.StatusValid:
 		return okStyle
 	case creds.StatusExpiring:

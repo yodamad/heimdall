@@ -466,14 +466,7 @@ func (m *model) guides(depth int) string {
 // A collapsed folder tells what its hidden repositories need.
 func (m *model) folderLine(at listLine, isCursor bool) string {
 	folder := at.folder
-	paint := func(style lipgloss.Style, text string) string {
-		if isCursor && commons.NoColor {
-			style = style.Reverse(true)
-		} else if isCursor {
-			style = style.Background(cursorColor)
-		}
-		return style.Render(text)
-	}
+	paint := bandPaint(isCursor)
 	collapsed := m.isCollapsed(folder)
 	byState, nb := m.folderStates(folder)
 
@@ -585,14 +578,7 @@ func treesStyle(r *row) lipgloss.Style {
 
 func (m *model) rowLine(r *row, depth int, isCursor bool) string {
 	st := stateOf(r)
-	paint := func(style lipgloss.Style, text string) string {
-		if isCursor && commons.NoColor {
-			style = style.Reverse(true)
-		} else if isCursor {
-			style = style.Background(cursorColor)
-		}
-		return style.Render(text)
-	}
+	paint := bandPaint(isCursor)
 	plain := lipgloss.NewStyle()
 
 	mark := " "
@@ -837,14 +823,7 @@ func (m *model) detailContent(r *row) string {
 // branchLine tells where a branch stands compared to the one it tracks, in the color
 // of the state it would put the repository in, and how old its last commit is
 func (m *model) branchLine(branch entity.Branch, isCursor bool) string {
-	paint := func(style lipgloss.Style, text string) string {
-		if isCursor && commons.NoColor {
-			style = style.Reverse(true)
-		} else if isCursor {
-			style = style.Background(cursorColor)
-		}
-		return style.Render(text)
-	}
+	paint := bandPaint(isCursor)
 
 	text, color := "up to date", stateColors[stateClean]
 	switch {

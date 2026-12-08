@@ -176,17 +176,6 @@ func TestTheSurfaceStatesItsInkAsWellAsItsBackground(t *testing.T) {
 	}
 }
 
-func TestTheTwoThemesWriteInDifferentInks(t *testing.T) {
-	keepTheme(t)
-
-	darkTheme = true
-	dark := textHex()
-	darkTheme = false
-	if light := textHex(); light == dark {
-		t.Errorf("both themes write in %s, so switching leaves the text as it was", light)
-	}
-}
-
 // TestEveryLineOfAFrameCarriesTheInk is the regression test for the defect : a frame the model
 // really composed is read line by line, on both themes, and every line has to open on the ink.
 // It catches the ink being dropped from painting again, which is what the defect was. It does

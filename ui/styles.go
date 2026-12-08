@@ -6,8 +6,28 @@ import (
 	"time"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/yodamad/heimdall/commons"
 	"github.com/yodamad/heimdall/entity"
 )
+
+// bandPaint hands back how the spans of one row are written, banded when the row is the one under
+// the cursor. The band is laid on every span and never on the composed line : a style wrapping a
+// line which already holds spans ends at its first inner reset, and painting puts the surface back
+// there, so a wrapped band shows as a stripe over the first span and nothing else.
+//
+// Every row builder takes its paint from here rather than closing over the rule itself, so that
+// one of them cannot quietly lose a case the others have : with --no-color there is no color to
+// lay a band in, and the row is reversed instead.
+func bandPaint(isCursor bool) func(lipgloss.Style, string) string {
+	return func(style lipgloss.Style, text string) string {
+		if isCursor && commons.NoColor {
+			style = style.Reverse(true)
+		} else if isCursor {
+			style = style.Background(cursorColor)
+		}
+		return style.Render(text)
+	}
+}
 
 // state of a repository, ordered from the most to the least urgent
 type state int

@@ -57,22 +57,45 @@ func TestTheCursorBandCoversTheWholeCredentialsRow(t *testing.T) {
 	darkTheme = true
 	lipgloss.SetHasDarkBackground(true)
 
+	band := lipgloss.ColorProfile().Color(cursorColor.Dark).Sequence(true)
+	result := creds.Result{Host: "github.test", Status: creds.StatusValid, Detail: "authenticates as someone"}
+
 	m := credsModel(t)
 	m.credCursor = 0
-	row := m.credLine(0, creds.Result{
-		Host:   "github.test",
-		Status: creds.StatusValid,
-		Detail: "authenticates as someone",
-	})
+	// The host of a picked platform is a span carrying selectColor, which is the span a band laid
+	// on the composed line stops at, so the row under test is a picked one
+	m.credPicked = map[string]bool{result.Host: true}
 
-	band := lipgloss.ColorProfile().Color(cursorColor.Dark).Sequence(true)
-	// The row is built of the box, the host, the status and the detail, so the band has to be
-	// stated well more than once. Wrapped on the composed line it is stated exactly once.
-	if n := strings.Count(row, band); n < 4 {
-		t.Errorf("the band is stated %d time(s), so it stops partway along the row: %q", n, show(row))
+	row := m.credLine(0, result)
+	spans := strings.Split(row, ansiReset)
+	if len(spans) < 4 {
+		t.Fatalf("the row holds %d span(s), too few for this to prove anything: %q", len(spans), show(row))
 	}
-	if other := m.credLine(1, creds.Result{Host: "gitlab.test", Status: creds.StatusValid}); strings.Contains(other, band) {
+	// Not a count : every span but the one closing the row has to state the band for itself, so
+	// that losing it on any one of them is caught and not only on the first
+	for i, span := range spans[:len(spans)-1] {
+		if !strings.Contains(span, band) {
+			t.Errorf("span %d of the row is not banded, so the band stops there: %q", i, show(span))
+		}
+	}
+	if got := lipgloss.Width(row); got != m.width-1 {
+		t.Errorf("the banded row is %d wide, want %d", got, m.width-1)
+	}
+
+	// A screen too narrow for the detail leaves the row short of the width, so the band is carried
+	// to the end by a pad span instead of by what the row holds
+	m.width = 45
+	if got := lipgloss.Width(m.credLine(0, result)); got != m.width-1 {
+		t.Errorf("on a narrow screen the banded row is %d wide, want %d", got, m.width-1)
+	}
+
+	// A row which is not the cursor's is neither banded nor padded
+	other := m.credLine(1, creds.Result{Host: "gitlab.test", Status: creds.StatusValid})
+	if strings.Contains(other, band) {
 		t.Errorf("a row which is not under the cursor carries the band: %q", show(other))
+	}
+	if got := lipgloss.Width(other); got == m.width-1 {
+		t.Errorf("a row which is not under the cursor is padded to the full width: %q", show(other))
 	}
 }
 
