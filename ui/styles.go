@@ -6,29 +6,9 @@ import (
 	"time"
 
 	"github.com/charmbracelet/lipgloss"
-	"github.com/yodamad/heimdall/commons"
+	"github.com/muesli/termenv"
 	"github.com/yodamad/heimdall/entity"
 )
-
-// bandPaint hands back how the spans of one row are written, banded when the row is the one under
-// the cursor. The band is laid on every span and never on the composed line : a style wrapping a
-// line which already holds spans ends at its first inner reset, and painting puts the surface back
-// there, so a wrapped band shows as a stripe over the first span and nothing else.
-//
-// Every row builder takes its paint from here rather than closing over the rule itself, so that
-// one of them cannot quietly lose a case the others have : where there is no color to lay a band
-// in, the row is meant to be reversed instead. Meant to be, because the profile which drops the
-// color drops the reverse with it, so that arm paints nothing as things stand. Pre-existing.
-func bandPaint(isCursor bool) func(lipgloss.Style, string) string {
-	return func(style lipgloss.Style, text string) string {
-		if isCursor && commons.NoColor {
-			style = style.Reverse(true)
-		} else if isCursor {
-			style = style.Background(cursorColor)
-		}
-		return style.Render(text)
-	}
-}
 
 // state of a repository, ordered from the most to the least urgent
 type state int
@@ -146,6 +126,46 @@ var (
 	flightColor = selectColor
 	trackColor  = cursorColor
 )
+
+// asciiProfile says that nothing can be colored, bold nor reversed : every attribute is
+// dropped, not only the colors. --no-color asks for it, but NO_COLOR, CLICOLOR=0 and a
+// terminal known for no color, TERM=dumb or plain xterm, lead there as well, which is why
+// the profile is asked and not the flag.
+func asciiProfile() bool {
+	return lipgloss.ColorProfile() == termenv.Ascii
+}
+
+// segment is a part of a line of a list, with the style it is drawn with
+type segment struct {
+	style lipgloss.Style
+	text  string
+}
+
+// paintLine draws a line a cursor can be on, the same way for every list : a band behind it,
+// or, when there is no way to draw one, a > in its first column. Reverse video is no fallback,
+// it is an attribute and goes with the colors ; a character is all that is left. The > takes
+// the place of a space rather than being added, so that no column moves with the cursor :
+// every line given here keeps its first one blank in the Ascii profile.
+//
+// The band is laid on every span and never on the composed line : a style wrapping a line
+// which already holds spans ends at its first inner reset, and painting puts the surface back
+// there, so a wrapped band shows as a stripe over the first span and nothing else.
+func paintLine(isCursor bool, segments ...segment) string {
+	var b strings.Builder
+	for _, s := range segments {
+		if isCursor {
+			s.style = s.style.Background(cursorColor)
+		}
+		b.WriteString(s.style.Render(s.text))
+	}
+	line := b.String()
+	if isCursor && asciiProfile() {
+		if rest, blank := strings.CutPrefix(line, " "); blank {
+			return ">" + rest
+		}
+	}
+	return line
+}
 
 func behind(gf entity.GitFolder) int {
 	nb, _ := strconv.Atoi(strings.TrimSpace(gf.RemoteChanges))
