@@ -13,6 +13,7 @@ The prefix decides : a value starting with `keyring.` is read from the keyring, 
 !!!example "A sample file"
     ```yaml
     work_dir: /home/johndoe/work/
+    theme: auto
     platforms:
       gitlab.com:
         token: MY_TOKEN # Bad !!
@@ -35,6 +36,25 @@ For each platform, you can define the following elements (some can reference an 
 
 !!!note "`public_key_passphrase` or `public_key_password`"
     `public_key_passphrase` is the canonical name and the one to use. A first version of Heimdall only read `public_key_password`, so this one is still accepted. When both are set, `public_key_passphrase` wins.
+
+## Theme
+
+The theme the [TUI](tui.md#theme) is drawn in. Heimdall paints its own background and writes in its own ink, so this decides every color on the screen: the light theme is light on any terminal.
+
+```yaml
+theme: light
+```
+
+| Value | Description |
+|---------|-------------|
+| `auto` | Read the background of the terminal and start in the theme which matches it, so that Heimdall blends in. The default, and what a terminal which does not tell its background gets : dark |
+| `light` | Always start in the light theme |
+| `dark` | Always start in the dark theme |
+
+Whatever this says, ++t++ switches to the other theme while the TUI is running, and `--no-color` leaves nothing to color at all. An unknown value is reported at startup and read as `auto`.
+
+!!!info "For the TUI only"
+    The other commands (`git-info`, `git-clone`, `good-morning`, `env-info`) write colored lines which this element does not apply to. Use [`--no-color`](flags.md#no-color-mode-no-color-or-n) to turn their colors off.
 
 ## Keyring
 

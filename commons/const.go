@@ -70,6 +70,17 @@ var TUIMode bool
 // NoColor /* No color output */
 var NoColor bool
 
+// The themes the TUI can be drawn in. ThemeAuto reads the background of the terminal, the two
+// others say it, for the terminals which do not answer and for a taste the terminal cannot know.
+const (
+	ThemeAuto  = "auto"
+	ThemeLight = "light"
+	ThemeDark  = "dark"
+)
+
+// Theme /* Which theme the TUI starts in : auto, light or dark */
+var Theme = ThemeAuto
+
 // InputConfigFile /* The config file to use */
 var InputConfigFile = DefaultConfFolder + DefaultConfigFile
 
