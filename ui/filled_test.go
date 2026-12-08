@@ -8,17 +8,8 @@ import (
 	"github.com/muesli/termenv"
 )
 
-// drawWith draws as a terminal of this profile does. The --no-color flag is left alone : NO_COLOR
-// or TERM=dumb lead to the one with no color without it.
-func drawWith(t *testing.T, profile termenv.Profile) {
-	t.Helper()
-	previous := lipgloss.ColorProfile()
-	lipgloss.SetColorProfile(profile)
-	t.Cleanup(func() { lipgloss.SetColorProfile(previous) })
-}
-
 func TestWhatIsFilledIsBracketedWithoutColors(t *testing.T) {
-	drawWith(t, termenv.Ascii)
+	useProfile(t, termenv.Ascii)
 	// Too short for the run panel, so that the header keeps the count
 	m := runningModel(t, 110, 10, 8, 5)
 
@@ -40,7 +31,7 @@ func TestWhatIsFilledIsBracketedWithoutColors(t *testing.T) {
 
 // A notice cut to the width keeps both of its brackets
 func TestLongNoticeStaysBracketed(t *testing.T) {
-	drawWith(t, termenv.Ascii)
+	useProfile(t, termenv.Ascii)
 	m := runningModel(t, 30, 10, 1, 0)
 	m.status = "Folders stay open while the list is filtered, esc to list all"
 
@@ -53,7 +44,7 @@ func TestLongNoticeStaysBracketed(t *testing.T) {
 // Where Heimdall looks is not what is happening : it stays plain, so that the brackets keep
 // meaning something
 func TestWhereItLooksIsNotBracketed(t *testing.T) {
-	drawWith(t, termenv.Ascii)
+	useProfile(t, termenv.Ascii)
 	m := runningModel(t, 110, 10, 8, 0)
 
 	if header := m.headerLine(); !strings.HasSuffix(header, "  /work · depth 5") {
@@ -63,7 +54,7 @@ func TestWhereItLooksIsNotBracketed(t *testing.T) {
 
 // With colors the background does the work : no bracket
 func TestWhatIsFilledIsNotBracketedWithColors(t *testing.T) {
-	drawWith(t, termenv.TrueColor)
+	useProfile(t, termenv.TrueColor)
 	m := runningModel(t, 110, 10, 8, 5)
 	m.status = "Cancelled"
 

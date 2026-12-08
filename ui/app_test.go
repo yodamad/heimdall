@@ -198,7 +198,7 @@ func TestNavigateAndRunActions(t *testing.T) {
 	git(t, dirty, "branch", "spike")
 	git(t, dirty, "stash", "-u")
 	press(m, "r")
-	if view = m.View(); !strings.Contains(view, "Branches 2") || !strings.Contains(view, "* main") || !strings.Contains(view, "not on origin") || !strings.Contains(view, "1 stash kept aside.") {
+	if view = m.View(); !strings.Contains(view, "Branches 2") || !strings.Contains(view, " *main") || !strings.Contains(view, "not on origin") || !strings.Contains(view, "1 stash kept aside.") {
 		t.Errorf("view should contain the branches and the stash :\n%s", view)
 	}
 	press(m, "tab", "enter")
@@ -310,7 +310,7 @@ func TestFolderTree(t *testing.T) {
 	if m.current() == nil || m.current().base != "api" {
 		t.Fatalf("the cursor should be on the first repository : %+v", m.currentLine())
 	}
-	if view := m.View(); !strings.Contains(view, " ▾ clients  4") || !strings.Contains(view, " │ ▾ acme  2") || !strings.Contains(view, " │ │   api") {
+	if view := m.View(); !strings.Contains(view, " ▾ clients  4") || !strings.Contains(view, " │ ▾ acme  2") || !strings.Contains(view, ">│ │   api") {
 		t.Errorf("view should display the tree with its guides :\n%s", view)
 	}
 

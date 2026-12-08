@@ -240,7 +240,6 @@ func (m *model) credsLines() []string {
 
 func (m *model) credLine(index int, result creds.Result) string {
 	isCursor := index == m.credCursor
-	paint := bandPaint(isCursor)
 	plain := lipgloss.NewStyle()
 
 	box, hostStyle := "[ ]", plain
@@ -249,10 +248,13 @@ func (m *model) credLine(index int, result creds.Result) string {
 	}
 
 	hostWidth := min(34, max(14, m.width/3))
-	line := paint(plain, " "+box+" ") +
-		paint(hostStyle, fit(result.Host, hostWidth)) +
-		paint(plain, " ") +
-		paint(credStateStyle(result.Status), fit(result.Status.Label(), 12))
+	line := []segment{
+		{plain, " " + box + " "},
+		{hostStyle, fit(result.Host, hostWidth)},
+		{plain, " "},
+		{credStateStyle(result.Status), fit(result.Status.Label(), 12)},
+	}
+	width := func() int { return lipgloss.Width(paintLine(false, line...)) }
 
 	detail := result.Detail
 	if detail == "" && result.User != "" {
@@ -261,15 +263,15 @@ func (m *model) credLine(index int, result creds.Result) string {
 	if result.Location != "" {
 		detail = result.Location + "   " + detail
 	}
-	if room := m.width - lipgloss.Width(line) - 3; room > 10 {
-		line += paint(plain, "  ") + paint(dimStyle, fit(detail, room))
+	if room := m.width - width() - 3; room > 10 {
+		line = append(line, segment{plain, "  "}, segment{dimStyle, fit(detail, room)})
 	}
 	// The band runs to the end of the row. A row wider than the screen is left alone rather than
 	// cut, as cutting it would eat an escape sequence, see surface.go.
-	if pad := m.width - 1 - lipgloss.Width(line); isCursor && pad > 0 {
-		line += paint(plain, strings.Repeat(" ", pad))
+	if pad := m.width - 1 - width(); isCursor && pad > 0 {
+		line = append(line, segment{plain, strings.Repeat(" ", pad)})
 	}
-	return line
+	return paintLine(isCursor, line...)
 }
 
 // credStateStyle is how the status of a credential is written. It hands back the style rather
