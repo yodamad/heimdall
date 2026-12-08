@@ -19,8 +19,9 @@ import (
 // one of them cannot quietly lose a case the others have : where there is no color to lay a band
 // in, the row is meant to be reversed instead. Meant to be, because the profile which drops the
 // color drops the reverse with it, so that arm paints nothing as things stand. Nor is --no-color
-// the only way into it. That is a defect of its own, older than the themes and wider than the
-// flag, and it is not the band's to fix.
+// the only way to lose the band, as anything which leaves the profile without colors loses it.
+// That is a defect of its own, older than the themes and wider than the flag, and it is not the
+// band's to fix.
 func bandPaint(isCursor bool) func(lipgloss.Style, string) string {
 	return func(style lipgloss.Style, text string) string {
 		if isCursor && commons.NoColor {

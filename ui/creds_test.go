@@ -86,17 +86,28 @@ func TestTheCursorBandCoversTheWholeCredentialsRow(t *testing.T) {
 	// to the end by a pad span instead of by what the row holds
 	m.width = 45
 	narrow := m.credLine(0, result)
+	// Two columns wider and there is room for the detail again, which closes the row by itself :
+	// the width below would still be right and the pad would never be built, so the premise is
+	// checked rather than assumed. The detail is looked for by its color and not by its words,
+	// which the narrow fit would have cut off anyway.
+	if dim := lipgloss.ColorProfile().Color(dimColor.Dark).Sequence(false); strings.Contains(narrow, dim) {
+		t.Fatalf("the narrow row still holds the detail, so it is not the pad being tested: %q", show(narrow))
+	}
 	if got := lipgloss.Width(narrow); got != m.width-1 {
 		t.Errorf("on a narrow screen the banded row is %d wide, want %d", got, m.width-1)
 	}
-	// The width alone says nothing about the pad : a row the detail filled reaches it too, and
-	// the loop above cannot see the pad either, as an unpainted one is the last split element.
-	// A row whose closing span was painted ends on a reset, one closed with bare spaces does not.
-	if !strings.HasSuffix(narrow, ansiReset) {
+	// The width says nothing about the pad, and the loop above cannot see it either, as the pad
+	// is the last of the split. The closing span has to carry the band itself : a pad merely
+	// styled, in dimStyle say, would end on a reset like a banded one and prove nothing.
+	closing := strings.Split(strings.TrimSuffix(narrow, ansiReset), ansiReset)
+	if last := closing[len(closing)-1]; !strings.Contains(last, band) {
 		t.Errorf("the pad closing the narrow row is not banded: %q", show(narrow))
 	}
 
-	// A row which is not the cursor's is neither banded nor padded
+	// A row which is not the cursor's is neither banded nor padded. It is picked as well, so that
+	// the cursor is the only thing left telling the two rows apart : a band wired to the
+	// selection instead would otherwise sail through this.
+	m.credPicked["gitlab.test"] = true
 	other := m.credLine(1, creds.Result{Host: "gitlab.test", Status: creds.StatusValid})
 	if strings.Contains(other, band) {
 		t.Errorf("a row which is not under the cursor carries the band: %q", show(other))
