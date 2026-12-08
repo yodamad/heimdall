@@ -75,16 +75,11 @@ func TestCursorIsMarkedWhenNothingCanBeColored(t *testing.T) {
 // stays where it is whether the cursor is on its line or not
 func TestCursorAndCurrentBranchStarAreBothShown(t *testing.T) {
 	useProfile(t, termenv.Ascii)
-	lines := cursorLines(cursorModel())
+	draw := cursorLines(cursorModel())["current branch"]
 
-	for kind, prefixes := range map[string][2]string{
-		"current branch": {">*main ", " *main "},
-		"other branch":   {"> dev ", "  dev "},
-	} {
-		on, off := lines[kind](true), lines[kind](false)
-		if !strings.HasPrefix(on, prefixes[0]) || !strings.HasPrefix(off, prefixes[1]) {
-			t.Errorf("%s : expected %q and %q :\n%q\n%q", kind, prefixes[0], prefixes[1], on, off)
-		}
+	on, off := draw(true), draw(false)
+	if !strings.HasPrefix(on, ">*main ") || !strings.HasPrefix(off, " *main ") {
+		t.Errorf("both the cursor and the star should be shown, the star not moving :\n%q\n%q", on, off)
 	}
 }
 
@@ -116,6 +111,18 @@ func TestCursorIsABandWithColors(t *testing.T) {
 		}
 		if strings.HasPrefix(stripAnsi(on), ">") {
 			t.Errorf("%s : the marker is only for when nothing can be colored :\n%q", kind, on)
+		}
+	}
+}
+
+// With colors the first column is not needed by the cursor : the star stays in it, as git does
+func TestCurrentBranchStarComesFirstWithColors(t *testing.T) {
+	useProfile(t, termenv.TrueColor)
+	draw := cursorLines(cursorModel())["current branch"]
+
+	for _, isCursor := range []bool{true, false} {
+		if line := stripAnsi(draw(isCursor)); !strings.HasPrefix(line, "* main ") {
+			t.Errorf("the star should be in the first column, cursor %v :\n%q", isCursor, line)
 		}
 	}
 }
