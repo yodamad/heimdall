@@ -12,20 +12,29 @@ import (
 // the light one is light whatever the terminal behind it is. The whole frame is painted in one
 // place, at the end of View, rather than by every style of styles.go.
 //
+// A surface is a background and the ink written on it, see textColor : painting only the
+// background would leave what has no color of its own in the foreground of the terminal, which is
+// the wrong one as soon as the theme and the terminal disagree.
+//
 // It has to be done on the composed frame because lipgloss ends every span with a full reset.
-// A background set on an outer style therefore survives only up to the first inner span: what
-// follows it on the line is drawn on the background of the terminal, a hole in the surface. So
-// painting means re-stating the background after every reset, which paintSurface does. The
-// alternative, a background on every leaf style, would leave the bare strings concatenated
-// between them unpainted, and there are many : the dividers, the single space prefixes, the
-// padding built with strings.Repeat.
+// A background and a foreground set on an outer style therefore survive only up to the first
+// inner span: what follows it on the line falls back to the colors of the terminal, a hole in the
+// surface. So painting means re-stating both after every reset, which paintSurface does. The
+// alternative, colors on every leaf style, would leave the bare strings concatenated between them
+// unpainted, and there are many : the dividers, the single space prefixes, the padding built with
+// strings.Repeat.
 
 // The escape sequence ending every lipgloss span, after which the background has to be stated
 // again
 const ansiReset = "\x1b[0m"
 
-// surfaceSeq is the escape sequence setting the background to the surface of the theme in force,
-// or the empty string when nothing is to be painted : with --no-color, or on a terminal which
+// surfaceSeq is the escape sequence stating the surface of the theme in force : its background,
+// and with it the default ink written on that background. Both or neither, because a reset drops
+// the two together, and because a surface without its ink is the defect this fixes : what carries
+// no Foreground of its own would keep the foreground of the terminal, which is a near-white on a
+// dark terminal and unreadable once the light surface is painted under it.
+//
+// It is the empty string when nothing is to be painted : with --no-color, or on a terminal which
 // takes no color at all. Painting is the only thing which reads it, so returning nothing here is
 // what turns painting off.
 func surfaceSeq() string {
@@ -36,11 +45,14 @@ func surfaceSeq() string {
 	if profile == termenv.Ascii {
 		return ""
 	}
-	color := profile.Color(surfaceHex())
-	if color == nil {
+	background := profile.Color(surfaceHex())
+	ink := profile.Color(textHex())
+	if background == nil || ink == nil {
 		return ""
 	}
-	return termenv.CSI + color.Sequence(true) + "m"
+	// One sequence rather than two : the frame is repainted at every key and this is stated once
+	// per reset, of which a full screen holds hundreds
+	return termenv.CSI + background.Sequence(true) + ";" + ink.Sequence(false) + "m"
 }
 
 // paintSurface fills the frame with the surface of the theme in force: every line is stated to be on it,
@@ -58,8 +70,8 @@ func paintSurface(frame string, width int) string {
 	lines := strings.Split(frame, "\n")
 	for i, line := range lines {
 		visible := lipgloss.Width(line)
-		// The background is stated again after every reset, so that what follows an inner span
-		// stays on the surface instead of falling back to the terminal
+		// The surface is stated again after every reset, so that what follows an inner span stays
+		// on it, in its ink, instead of falling back to the colors of the terminal
 		painted := seq + strings.ReplaceAll(line, ansiReset, ansiReset+seq)
 		if pad := width - visible; pad > 0 {
 			painted += strings.Repeat(" ", pad)

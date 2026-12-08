@@ -71,6 +71,15 @@ func surfaceHex() string {
 	return surfaceColor.Light
 }
 
+// textHex is the side of textColor the theme in force writes in. Read as a string for the same
+// reason surfaceHex is : the ink is stated by painting, which needs the escape sequence itself.
+func textHex() string {
+	if darkTheme {
+		return textColor.Dark
+	}
+	return textColor.Light
+}
+
 // themeName is what a theme is called, both to the user and in the configuration file
 func themeName(dark bool) string {
 	if dark {

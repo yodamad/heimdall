@@ -94,8 +94,7 @@ func TestSurfaceIsStatedAgainAfterEveryReset(t *testing.T) {
 	body := strings.TrimSuffix(painted, ansiReset)
 	for _, part := range strings.Split(body, ansiReset)[1:] {
 		if !strings.HasPrefix(part, seq) {
-			t.Errorf("a reset is not followed by the surface, leaving a hole: %q",
-				strings.ReplaceAll(part, "\x1b", "<ESC>"))
+			t.Errorf("a reset is not followed by the surface, leaving a hole: %q", show(part))
 		}
 	}
 }
@@ -124,6 +123,90 @@ func TestSurfaceHexFollowsTheThemeInForce(t *testing.T) {
 	if got := surfaceHex(); got != surfaceColor.Light {
 		t.Errorf("the light theme draws on %s, want %s", got, surfaceColor.Light)
 	}
+}
+
+func TestTextHexFollowsTheThemeInForce(t *testing.T) {
+	keepTheme(t)
+
+	darkTheme = true
+	if got := textHex(); got != textColor.Dark {
+		t.Errorf("the dark theme writes in %s, want %s", got, textColor.Dark)
+	}
+	darkTheme = false
+	if got := textHex(); got != textColor.Light {
+		t.Errorf("the light theme writes in %s, want %s", got, textColor.Light)
+	}
+}
+
+// TestTheSurfaceStatesItsInkAsWellAsItsBackground pins the pair : a background on its own leaves
+// everything with no Foreground of its own in the foreground of the terminal, which is what made
+// the light theme unreadable on a dark terminal.
+func TestTheSurfaceStatesItsInkAsWellAsItsBackground(t *testing.T) {
+	keepTheme(t)
+	keepProfile(t)
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	commons.NoColor = false
+
+	for _, theme := range []struct {
+		name string
+		dark bool
+	}{{commons.ThemeDark, true}, {commons.ThemeLight, false}} {
+		t.Run(theme.name, func(t *testing.T) {
+			darkTheme = theme.dark
+			lipgloss.SetHasDarkBackground(theme.dark)
+
+			profile := lipgloss.ColorProfile()
+			seq := surfaceSeq()
+			if want := profile.Color(surfaceHex()).Sequence(true); !strings.Contains(seq, want) {
+				t.Errorf("the surface states no background, want %q in %q", want, show(seq))
+			}
+			if want := profile.Color(textHex()).Sequence(false); !strings.Contains(seq, want) {
+				t.Errorf("the surface states no ink, want %q in %q", want, show(seq))
+			}
+		})
+	}
+}
+
+func TestTheTwoThemesWriteInDifferentInks(t *testing.T) {
+	keepTheme(t)
+
+	darkTheme = true
+	dark := textHex()
+	darkTheme = false
+	if light := textHex(); light == dark {
+		t.Errorf("both themes write in %s, so switching leaves the text as it was", light)
+	}
+}
+
+// TestEveryLineOfAFrameCarriesTheInk is the one which says the defect is gone : most of the TUI
+// is plain text, and plain text is only readable on the painted surface if the ink travels with
+// it to every line of a frame the model really composed.
+func TestEveryLineOfAFrameCarriesTheInk(t *testing.T) {
+	keepTheme(t)
+	keepProfile(t)
+	lipgloss.SetColorProfile(termenv.TrueColor)
+
+	for _, theme := range []string{commons.ThemeDark, commons.ThemeLight} {
+		t.Run(theme, func(t *testing.T) {
+			commons.NoColor = false
+			commons.Theme = theme
+			startTheme()
+			ink := lipgloss.ColorProfile().Color(textHex()).Sequence(false)
+
+			m := newModel(t.TempDir()+"/", 1)
+			m.Update(tea.WindowSizeMsg{Width: 100, Height: 24})
+			for i, line := range strings.Split(m.View(), "\n") {
+				if !strings.Contains(line, ink) {
+					t.Errorf("line %d is left in the foreground of the terminal: %q", i, show(line))
+				}
+			}
+		})
+	}
+}
+
+// show makes an escape sequence readable in a failure message
+func show(s string) string {
+	return strings.ReplaceAll(s, "\x1b", "<ESC>")
 }
 
 // TestAWholeFrameIsPaintedEdgeToEdge is the one which says the feature works: paintSurface is
@@ -156,8 +239,7 @@ func TestAWholeFrameIsPaintedEdgeToEdge(t *testing.T) {
 				for i, line := range strings.Split(m.View(), "\n") {
 					if got := lipgloss.Width(line); got != width {
 						t.Errorf("%s: line %d is %d wide, want %d: %q",
-							screen.name, i, got, width,
-							strings.ReplaceAll(line, "\x1b", "<ESC>"))
+							screen.name, i, got, width, show(line))
 					}
 				}
 				if screen.key != "" {
@@ -211,6 +293,23 @@ func TestEveryStateHasAColorOnBothThemes(t *testing.T) {
 		}
 		if color.Light == "" || color.Dark == "" {
 			t.Errorf("%s is %+v, which leaves one theme without a color", stateNames[st], color)
+		}
+	}
+}
+
+// TestEveryColorOfTheFrameHasBothSides guards the rule styles.go states : a missing side is
+// neither a compile error nor a failing render, only a color falling back to the terminal on one
+// theme. The state colors have their own test, these are the ones the frame itself is made of.
+func TestEveryColorOfTheFrameHasBothSides(t *testing.T) {
+	for name, color := range map[string]lipgloss.AdaptiveColor{
+		"the surface":      surfaceColor,
+		"the ink":          textColor,
+		"the cursor band":  cursorColor,
+		"what is dim":      dimColor,
+		"what is selected": selectColor,
+	} {
+		if color.Light == "" || color.Dark == "" {
+			t.Errorf("%s is %+v, which leaves one theme without a color", name, color)
 		}
 	}
 }
