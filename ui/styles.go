@@ -76,9 +76,8 @@ func asciiProfile() bool {
 }
 
 // filled draws what has to stand out, given with a space on each side : on the background of
-// its style or, when there is no way to draw one, between brackets. Reverse video is no
-// fallback, it is an attribute and goes with the colors. The brackets take the place of the
-// two spaces rather than being added, so that nothing moves from a terminal to the other.
+// its style or, when there is no way to draw one, between brackets. These take the place of
+// the two spaces rather than being added, so that nothing moves from a terminal to the other.
 func filled(style lipgloss.Style, padded string) string {
 	if asciiProfile() {
 		return "[" + strings.TrimSuffix(strings.TrimPrefix(padded, " "), " ") + "]"
