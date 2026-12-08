@@ -264,7 +264,7 @@ func (m *model) credLine(index int, result creds.Result) string {
 		line += "  " + dimStyle.Render(fit(detail, room))
 	}
 	if index == m.credCursor {
-		return lipgloss.NewStyle().Background(cursorColor).Render(fit(line, m.width-1))
+		return paintLine(true, segment{lipgloss.NewStyle(), fit(line, m.width-1)})
 	}
 	return line
 }

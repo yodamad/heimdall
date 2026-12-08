@@ -459,14 +459,6 @@ func (m *model) guides(depth int) string {
 // A collapsed folder tells what its hidden repositories need.
 func (m *model) folderLine(at listLine, isCursor bool) string {
 	folder := at.folder
-	paint := func(style lipgloss.Style, text string) string {
-		if isCursor && commons.NoColor {
-			style = style.Reverse(true)
-		} else if isCursor {
-			style = style.Background(cursorColor)
-		}
-		return style.Render(text)
-	}
 	collapsed := m.isCollapsed(folder)
 	byState, nb := m.folderStates(folder)
 
@@ -488,19 +480,20 @@ func (m *model) folderLine(at listLine, isCursor bool) string {
 	if i := strings.LastIndex(name, sep); i >= 0 {
 		parent, name = name[:i+1], name[i+1:]
 	}
-	line := paint(dimStyle, " "+guides+marker+" "+parent) + paint(boldStyle, name) + paint(dimStyle, count)
+	line := []segment{{dimStyle, " " + guides + marker + " " + parent}, {boldStyle, name}, {dimStyle, count}}
 	used := indent + lipgloss.Width(parent+name+count)
 
 	if collapsed {
 		for st := stateBroken; st < stateClean; st++ {
 			text := "   " + strconv.Itoa(len(byState[st])) + " " + stateNames[st]
 			if len(byState[st]) > 0 && used+lipgloss.Width(text) <= m.listW {
-				line += paint(lipgloss.NewStyle().Foreground(stateColors[st]), text)
+				line = append(line, segment{lipgloss.NewStyle().Foreground(stateColors[st]), text})
 				used += lipgloss.Width(text)
 			}
 		}
 	}
-	return line + paint(lipgloss.NewStyle(), strings.Repeat(" ", max(0, m.listW-used)))
+	line = append(line, segment{lipgloss.NewStyle(), strings.Repeat(" ", max(0, m.listW-used))})
+	return paintLine(isCursor, line...)
 }
 
 // folderContent lists the repositories of a folder by state, the ones needing attention first
@@ -578,14 +571,6 @@ func treesStyle(r *row) lipgloss.Style {
 
 func (m *model) rowLine(r *row, depth int, isCursor bool) string {
 	st := stateOf(r)
-	paint := func(style lipgloss.Style, text string) string {
-		if isCursor && commons.NoColor {
-			style = style.Reverse(true)
-		} else if isCursor {
-			style = style.Background(cursorColor)
-		}
-		return style.Render(text)
-	}
 	plain := lipgloss.NewStyle()
 
 	mark := " "
@@ -618,21 +603,19 @@ func (m *model) rowLine(r *row, depth int, isCursor bool) string {
 
 	guides := m.guides(depth)
 	nameW, withBranch, withTrees := m.columns(guides)
-	branch := ""
+	line := []segment{
+		{dimStyle, " " + guides},
+		{lipgloss.NewStyle().Foreground(selectColor), mark},
+		{nameStyle, " " + fit(r.base, nameW) + "  "},
+	}
 	if withBranch {
-		branch = paint(dimStyle, fit(r.gf.CurrentBranch, branchW)+"  ")
+		line = append(line, segment{dimStyle, fit(r.gf.CurrentBranch, branchW) + "  "})
 	}
-	trees := ""
 	if withTrees {
-		trees = paint(treesStyle(r), fit(treesCount(r), treesW)+"  ")
+		line = append(line, segment{treesStyle(r), fit(treesCount(r), treesW) + "  "})
 	}
-
-	return paint(dimStyle, " "+guides) +
-		paint(lipgloss.NewStyle().Foreground(selectColor), mark) +
-		paint(nameStyle, " "+fit(r.base, nameW)+"  ") +
-		branch +
-		trees +
-		paint(textStyle, fit(text, stateW))
+	line = append(line, segment{textStyle, fit(text, stateW)})
+	return paintLine(isCursor, line...)
 }
 
 func (m *model) detailLines() []string {
@@ -830,15 +813,6 @@ func (m *model) detailContent(r *row) string {
 // branchLine tells where a branch stands compared to the one it tracks, in the color
 // of the state it would put the repository in, and how old its last commit is
 func (m *model) branchLine(branch entity.Branch, isCursor bool) string {
-	paint := func(style lipgloss.Style, text string) string {
-		if isCursor && commons.NoColor {
-			style = style.Reverse(true)
-		} else if isCursor {
-			style = style.Background(cursorColor)
-		}
-		return style.Render(text)
-	}
-
 	text, color := "up to date", stateColors[stateClean]
 	switch {
 	case branch.Upstream == "":
@@ -857,17 +831,27 @@ func (m *model) branchLine(branch entity.Branch, isCursor bool) string {
 	mark, nameStyle := "  ", lipgloss.NewStyle()
 	if branch.Current {
 		mark, nameStyle = "* ", boldStyle
+		// Without colors the first column is the one of the cursor, and the star must
+		// neither hide it nor move when it comes
+		if asciiProfile() {
+			mark = " *"
+		}
 	}
 
 	// The age gives way first, then the name
-	nameW, age := m.detail.Width-2-2-branchStateW, ""
-	if nameW-branchAgeW-2 >= 12 {
+	nameW := m.detail.Width - 2 - 2 - branchStateW
+	withAge := nameW-branchAgeW-2 >= 12
+	if withAge {
 		nameW -= branchAgeW + 2
-		age = paint(dimStyle, "  "+fit(branch.Age, branchAgeW))
 	}
-	return paint(nameStyle, mark+fit(branch.Name, nameW)+"  ") +
-		paint(lipgloss.NewStyle().Foreground(color), fit(text, branchStateW)) +
-		age
+	line := []segment{
+		{nameStyle, mark + fit(branch.Name, nameW) + "  "},
+		{lipgloss.NewStyle().Foreground(color), fit(text, branchStateW)},
+	}
+	if withAge {
+		line = append(line, segment{dimStyle, "  " + fit(branch.Age, branchAgeW)})
+	}
+	return paintLine(isCursor, line...)
 }
 
 // shortRemote keeps the host and the path of a remote URL

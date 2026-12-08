@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/muesli/termenv"
 	"github.com/yodamad/heimdall/entity"
 )
 
@@ -65,6 +66,42 @@ var (
 	flightColor = lipgloss.Color("#9DB8FF")
 	trackColor  = lipgloss.AdaptiveColor{Light: "#DDE3EC", Dark: "#2B3340"}
 )
+
+// asciiProfile says that nothing can be colored, bold nor reversed : every attribute is
+// dropped, not only the colors. --no-color asks for it, but NO_COLOR, CLICOLOR=0 and a
+// terminal known for no color, TERM=dumb or plain xterm, lead there as well, which is why
+// the profile is asked and not the flag.
+func asciiProfile() bool {
+	return lipgloss.ColorProfile() == termenv.Ascii
+}
+
+// segment is a part of a line of a list, with the style it is drawn with
+type segment struct {
+	style lipgloss.Style
+	text  string
+}
+
+// paintLine draws a line a cursor can be on, the same way for every list : a band behind it,
+// or, when there is no way to draw one, a > in its first column. Reverse video is no fallback,
+// it is an attribute and goes with the colors ; a character is all that is left. The > takes
+// the place of a space rather than being added, so that no column moves with the cursor :
+// every line given here keeps its first one blank in the Ascii profile.
+func paintLine(isCursor bool, segments ...segment) string {
+	var b strings.Builder
+	for _, s := range segments {
+		if isCursor {
+			s.style = s.style.Background(cursorColor)
+		}
+		b.WriteString(s.style.Render(s.text))
+	}
+	line := b.String()
+	if isCursor && asciiProfile() {
+		if rest, blank := strings.CutPrefix(line, " "); blank {
+			return ">" + rest
+		}
+	}
+	return line
+}
 
 func behind(gf entity.GitFolder) int {
 	nb, _ := strconv.Atoi(strings.TrimSpace(gf.RemoteChanges))

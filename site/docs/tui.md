@@ -190,4 +190,4 @@ Once the TUI is up, ++plus++ and ++minus++ change the depth without restarting, 
 
 ### Global flags
 
-The [global flags](flags.md) are available too. With `--no-color`, the states are told by their text only and the colored band is not displayed.
+The [global flags](flags.md) are available too. With `--no-color`, the states are told by their text only and the colored band is not displayed. Without colors, whether asked by `--no-color` or `NO_COLOR`, or because the terminal shows none, the cursor is a `>` at the start of its line.
