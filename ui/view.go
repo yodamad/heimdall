@@ -149,7 +149,7 @@ func (m *model) View() string {
 }
 
 func (m *model) headerLine() string {
-	badge := lipgloss.NewStyle().Bold(true).Foreground(inkColor).Background(selectColor)
+	badge := lipgloss.NewStyle().Bold(true).Foreground(onFillColor).Background(selectColor)
 	if commons.NoColor {
 		badge = lipgloss.NewStyle().Bold(true).Reverse(true)
 	}

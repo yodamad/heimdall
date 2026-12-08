@@ -28,11 +28,8 @@ import (
 // again
 const ansiReset = "\x1b[0m"
 
-// surfaceSeq is the escape sequence stating the surface of the theme in force : its background,
-// and with it the default ink written on that background. Both or neither, because a reset drops
-// the two together, and because a surface without its ink is the defect this fixes : what carries
-// no Foreground of its own would keep the foreground of the terminal, which is a near-white on a
-// dark terminal and unreadable once the light surface is painted under it.
+// surfaceSeq is the escape sequence stating the surface of the theme in force : its background
+// and its ink, in one sequence. Both or neither, because a reset drops the two together.
 //
 // It is the empty string when nothing is to be painted : with --no-color, or on a terminal which
 // takes no color at all. Painting is the only thing which reads it, so returning nothing here is
@@ -50,8 +47,6 @@ func surfaceSeq() string {
 	if background == nil || ink == nil {
 		return ""
 	}
-	// One sequence rather than two : the frame is repainted at every key and this is stated once
-	// per reset, of which a full screen holds hundreds
 	return termenv.CSI + background.Sequence(true) + ";" + ink.Sequence(false) + "m"
 }
 

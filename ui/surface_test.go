@@ -147,23 +147,32 @@ func TestTheSurfaceStatesItsInkAsWellAsItsBackground(t *testing.T) {
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	commons.NoColor = false
 
-	for _, theme := range []struct {
-		name string
-		dark bool
-	}{{commons.ThemeDark, true}, {commons.ThemeLight, false}} {
-		t.Run(theme.name, func(t *testing.T) {
-			darkTheme = theme.dark
-			lipgloss.SetHasDarkBackground(theme.dark)
+	// Every profile, not only TrueColor : the background and the ink are joined into one SGR
+	// sequence, and the two parts are short numerics on the degraded profiles, where a missing
+	// joiner or a stray CSI would be a truncated sequence the terminal swallows the next
+	// character for. Asserted whole rather than by substring, which a malformed join satisfies.
+	for _, p := range []struct {
+		name    string
+		profile termenv.Profile
+	}{{"truecolor", termenv.TrueColor}, {"ansi256", termenv.ANSI256}, {"ansi", termenv.ANSI}} {
+		profile := p.profile
+		for _, theme := range []struct {
+			name string
+			dark bool
+		}{{commons.ThemeDark, true}, {commons.ThemeLight, false}} {
+			t.Run(p.name+"/"+theme.name, func(t *testing.T) {
+				lipgloss.SetColorProfile(profile)
+				darkTheme = theme.dark
+				lipgloss.SetHasDarkBackground(theme.dark)
 
-			profile := lipgloss.ColorProfile()
-			seq := surfaceSeq()
-			if want := profile.Color(surfaceHex()).Sequence(true); !strings.Contains(seq, want) {
-				t.Errorf("the surface states no background, want %q in %q", want, show(seq))
-			}
-			if want := profile.Color(textHex()).Sequence(false); !strings.Contains(seq, want) {
-				t.Errorf("the surface states no ink, want %q in %q", want, show(seq))
-			}
-		})
+				want := termenv.CSI +
+					profile.Color(surfaceHex()).Sequence(true) + ";" +
+					profile.Color(textHex()).Sequence(false) + "m"
+				if got := surfaceSeq(); got != want {
+					t.Errorf("the surface is stated as %q, want %q", show(got), show(want))
+				}
+			})
+		}
 	}
 }
 
@@ -178,9 +187,11 @@ func TestTheTwoThemesWriteInDifferentInks(t *testing.T) {
 	}
 }
 
-// TestEveryLineOfAFrameCarriesTheInk is the one which says the defect is gone : most of the TUI
-// is plain text, and plain text is only readable on the painted surface if the ink travels with
-// it to every line of a frame the model really composed.
+// TestEveryLineOfAFrameCarriesTheInk is the regression test for the defect : a frame the model
+// really composed is read line by line, on both themes, and every line has to open on the ink.
+// It catches the ink being dropped from painting again, which is what the defect was. It does
+// not catch a leaf style setting a foreground of its own which is wrong for the theme : nothing
+// here reads the styles, and that one is held by the palette rules at the top of styles.go.
 func TestEveryLineOfAFrameCarriesTheInk(t *testing.T) {
 	keepTheme(t)
 	keepProfile(t)

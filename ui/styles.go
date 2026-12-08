@@ -42,13 +42,10 @@ const staleAfter = 24 * time.Hour
 // pale cold sky, the dark side the night it was already tuned for. Painted by surface.go only.
 var surfaceColor = lipgloss.AdaptiveColor{Light: "#EAEFF5", Dark: "#10141C"}
 
-// The ink of everything which carries no color of its own : the repository names, the branches,
-// the commit subjects, the help text, the dividers, and every bare string concatenated between
-// two spans. Painting the surface cannot cover this on its own, because text with no Foreground
-// is written in the foreground of the terminal : the near-white of a dark terminal, left on the
-// pale light surface, which is the one thing a painted background makes worse rather than better.
-// So the ink is stated with the surface, see surface.go, and the two always travel together.
-// It reads at 13.5:1 on the surface and 11.4:1 on the cursor band, on both themes.
+// The ink of everything which carries no color of its own, which is most of what is written : the
+// repository names, the branches, the commit subjects, the headings. It is stated with the
+// surface and never apart from it, see surface.go for why the two are a pair. It reads at 13.5:1
+// on the surface and 11.4:1 on the cursor band, on both themes.
 var textColor = lipgloss.AdaptiveColor{Light: "#1B2430", Dark: "#D7DEE8"}
 
 // What is secondary, or not known yet. The dark side is lifted from the #6E7B8B it used to be,
@@ -105,9 +102,9 @@ var (
 	boldStyle = lipgloss.NewStyle().Bold(true)
 	// What is happening right now must be read at a glance: a badge in the header,
 	// a bright line for a row being worked on, and a filled bar for a notice
-	activityStyle = lipgloss.NewStyle().Bold(true).Foreground(inkColor).Background(stateColors[stateBehind])
+	activityStyle = lipgloss.NewStyle().Bold(true).Foreground(onFillColor).Background(stateColors[stateBehind])
 	busyStyle     = lipgloss.NewStyle().Bold(true).Foreground(flightColor)
-	noticeStyle   = lipgloss.NewStyle().Bold(true).Foreground(inkColor).Background(stateColors[stateBehind])
+	noticeStyle   = lipgloss.NewStyle().Bold(true).Foreground(onFillColor).Background(stateColors[stateBehind])
 	selectColor   = lipgloss.AdaptiveColor{Light: "#2D5AC6", Dark: "#9DB8FF"}
 	// The band the cursor is drawn on : it sinks on the light surface and lifts on the dark one,
 	// both meaning "this row is the one". It is as far from the surface as it can go and still
@@ -117,9 +114,11 @@ var (
 	// light one. A left edge mark in selectColor would carry the row better than the band does,
 	// but it costs a column in three different row builders, so it is left out of this change.
 	cursorColor = lipgloss.AdaptiveColor{Light: "#D3DDE9", Dark: "#1C2430"}
-	// The ink written on a filled badge or bar. It is the surface itself, so a filled element
-	// reads as a hole cut in the sky rather than a sticker laid on it.
-	inkColor = surfaceColor
+	// What is written on a filled badge or bar. It is the surface itself, so a filled element
+	// reads as a hole cut in the sky rather than a sticker laid on it. Named for the fill and not
+	// for the ink, as textColor is the ink : one of the two is the wrong answer everywhere the
+	// other is right, and they are each other's opposite.
+	onFillColor = surfaceColor
 	// The meter of the run panel is read as the band under the header : what is done in the color
 	// of a repository needing nothing, what is in flight in the color of a repository worked on,
 	// and what is left in the quiet track the cursor is drawn on

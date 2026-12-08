@@ -39,7 +39,7 @@ For each platform, you can define the following elements (some can reference an 
 
 ## Theme
 
-The theme the [TUI](tui.md#theme) is drawn in. Heimdall paints its own background, so this decides the colors on the screen and not only the ink: the light theme is light on any terminal.
+The theme the [TUI](tui.md#theme) is drawn in. Heimdall paints its own background and writes in its own ink, so this decides every color on the screen: the light theme is light on any terminal.
 
 ```yaml
 theme: light

@@ -7,7 +7,9 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/go-git/go-git/v5/plumbing/transport"
+	"github.com/muesli/termenv"
 	"github.com/yodamad/heimdall/commons"
 	"github.com/yodamad/heimdall/creds"
 	"github.com/yodamad/heimdall/entity"
@@ -41,6 +43,37 @@ func credsModel(t *testing.T) *model {
 	m := newModel(t.TempDir()+"/", 1)
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 30})
 	return m
+}
+
+// TestTheCursorBandCoversTheWholeCredentialsRow pins how the band is laid : on every span of the
+// row, and not on the composed line. A style wrapping a line which already holds spans ends at
+// the first inner reset, and painting puts the surface back after every reset, so a wrapped band
+// would show as a stripe over the first span and nothing else.
+func TestTheCursorBandCoversTheWholeCredentialsRow(t *testing.T) {
+	keepTheme(t)
+	keepProfile(t)
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	commons.NoColor = false
+	darkTheme = true
+	lipgloss.SetHasDarkBackground(true)
+
+	m := credsModel(t)
+	m.credCursor = 0
+	row := m.credLine(0, creds.Result{
+		Host:   "github.test",
+		Status: creds.StatusValid,
+		Detail: "authenticates as someone",
+	})
+
+	band := lipgloss.ColorProfile().Color(cursorColor.Dark).Sequence(true)
+	// The row is built of the box, the host, the status and the detail, so the band has to be
+	// stated well more than once. Wrapped on the composed line it is stated exactly once.
+	if n := strings.Count(row, band); n < 4 {
+		t.Errorf("the band is stated %d time(s), so it stops partway along the row: %q", n, show(row))
+	}
+	if other := m.credLine(1, creds.Result{Host: "gitlab.test", Status: creds.StatusValid}); strings.Contains(other, band) {
+		t.Errorf("a row which is not under the cursor carries the band: %q", show(other))
+	}
 }
 
 func TestCredentialsScreenOpensAndListsThePlatforms(t *testing.T) {

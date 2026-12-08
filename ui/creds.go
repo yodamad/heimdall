@@ -239,18 +239,29 @@ func (m *model) credsLines() []string {
 }
 
 func (m *model) credLine(index int, result creds.Result) string {
-	box := "[ ]"
+	isCursor := index == m.credCursor
+	// The band is laid on every span, the way rowLine lays it, and not on the composed line : a
+	// style wrapping a line which already holds spans ends at the first inner reset, so the band
+	// would stop at the host and leave the rest of the row sitting on the surface.
+	paint := func(style lipgloss.Style, text string) string {
+		if isCursor {
+			style = style.Background(cursorColor)
+		}
+		return style.Render(text)
+	}
+	plain := lipgloss.NewStyle()
+
+	box, hostStyle := "[ ]", plain
 	if m.credPicked[result.Host] {
-		box = "[x]"
+		box, hostStyle = "[x]", lipgloss.NewStyle().Foreground(selectColor)
 	}
 
 	hostWidth := min(34, max(14, m.width/3))
-	host := fit(result.Host, hostWidth)
-	if m.credPicked[result.Host] {
-		host = lipgloss.NewStyle().Foreground(selectColor).Render(host)
-	}
+	line := paint(plain, " "+box+" ") +
+		paint(hostStyle, fit(result.Host, hostWidth)) +
+		paint(plain, " ") +
+		paint(credStateStyle(result), fit(result.Status.Label(), 12))
 
-	state := credState(result)
 	detail := result.Detail
 	if detail == "" && result.User != "" {
 		detail = "authenticates as " + result.User
@@ -258,28 +269,30 @@ func (m *model) credLine(index int, result creds.Result) string {
 	if result.Location != "" {
 		detail = result.Location + "   " + detail
 	}
-
-	line := " " + box + " " + host + " " + state
 	if room := m.width - lipgloss.Width(line) - 3; room > 10 {
-		line += "  " + dimStyle.Render(fit(detail, room))
+		line += paint(plain, "  ") + paint(dimStyle, fit(detail, room))
 	}
-	if index == m.credCursor {
-		return lipgloss.NewStyle().Background(cursorColor).Render(fit(line, m.width-1))
+	// The band runs to the end of the row, as it did when it wrapped a line padded to the full
+	// width. A row wider than the screen is left alone rather than cut, as cutting it would eat
+	// an escape sequence, see surface.go.
+	if pad := m.width - 1 - lipgloss.Width(line); isCursor && pad > 0 {
+		line += paint(plain, strings.Repeat(" ", pad))
 	}
 	return line
 }
 
-func credState(result creds.Result) string {
-	label := fit(result.Status.Label(), 12)
+// credStateStyle is how the status of a credential is written. It hands back the style rather
+// than the rendered words, so that credLine can lay the cursor band on it.
+func credStateStyle(result creds.Result) lipgloss.Style {
 	switch result.Status {
 	case creds.StatusValid:
-		return okStyle.Render(label)
+		return okStyle
 	case creds.StatusExpiring:
-		return warnStyle.Render(label)
+		return warnStyle
 	case creds.StatusRejected, creds.StatusNoToken, creds.StatusUnresolved:
-		return koStyle.Render(label)
+		return koStyle
 	default:
-		return dimStyle.Render(label)
+		return dimStyle
 	}
 }
 
