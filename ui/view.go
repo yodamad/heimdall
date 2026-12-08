@@ -150,9 +150,6 @@ func (m *model) View() string {
 
 func (m *model) headerLine() string {
 	badge := lipgloss.NewStyle().Bold(true).Foreground(onFillColor).Background(selectColor)
-	if commons.NoColor {
-		badge = lipgloss.NewStyle().Bold(true).Reverse(true)
-	}
 	const badgeW = 12 // " Heimdall " and its margins
 
 	// On the right, what is running or else where heimdall is looking, and how deep : both can
@@ -163,17 +160,14 @@ func (m *model) headerLine() string {
 	// Where it looks can be cut down to fit, what runs cannot
 	shrinkable := true
 	// What runs now is the most useful thing on this line: it gets a badge of its own
-	rightStyle := dimStyle
+	paintRight := func(text string) string { return dimStyle.Render(text) }
 	// The panel owns the progress of the run while it is up : reading the same count twice on one
 	// screen teaches nothing. The badge comes back when the panel cannot be shown, which is on a
 	// short terminal and on the screens taking the whole pane.
 	if running := m.running(); running > 0 && m.batchTotal > 0 && !m.runPanelOn() {
 		right = " ⟳ " + busyVerbs[m.batchKind] + " " + strconv.Itoa(m.batchTotal-running) + " of " + strconv.Itoa(m.batchTotal) + " "
 		shrinkable = false
-		rightStyle = activityStyle
-		if commons.NoColor {
-			rightStyle = lipgloss.NewStyle().Bold(true).Reverse(true)
-		}
+		paintRight = func(text string) string { return filled(activityStyle, text) }
 	}
 
 	// The count of repositories in each state, in the color of the state
@@ -218,12 +212,12 @@ func (m *model) headerLine() string {
 		counts = counts[:len(counts)-1]
 	}
 
-	line := " " + badge.Render(" Heimdall ") + " "
+	line := " " + filled(badge, " Heimdall ") + " "
 	for _, c := range counts {
 		line += c.style.Render(c.text) + "  "
 	}
 	if gap := m.width - width() - lipgloss.Width(right) - 1; right != "" && gap >= 0 {
-		line += strings.Repeat(" ", gap) + rightStyle.Render(right)
+		line += strings.Repeat(" ", gap) + paintRight(right)
 	}
 	return line
 }
@@ -279,9 +273,12 @@ func (m *model) statusLine() string {
 		return m.credsPrompt()
 	}
 	if m.status != "" {
-		// A notice is easy to miss between two full panes: it fills its line
-		if commons.NoColor {
-			return lipgloss.NewStyle().Bold(true).Reverse(true).Render(fit(" "+m.status, m.width))
+		// A notice is easy to miss between two full panes: it fills its line. Without colors
+		// there is nothing to fill it with, and the brackets close right after the words, as a
+		// bracket left at the far edge would be read by no one
+		if asciiProfile() {
+			words := strings.TrimRight(fit(m.status, m.width-2), " ")
+			return filled(noticeStyle, " "+words+" ")
 		}
 		return noticeStyle.Render(fit(" "+m.status, m.width))
 	}

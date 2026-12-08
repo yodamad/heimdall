@@ -14,7 +14,7 @@ On a terminal less than 80 columns wide, the list and the details are displayed 
 
 ## Reading the list
 
-Above the list, the header tells how many repositories are in each state, and the colored band below it shows the share of each of them, the most urgent on the left. On the right is the directory Heimdall is looking in or, while actions are running, how many of them are done.
+Above the list, the header tells how many repositories are in each state, and the colored band below it shows the share of each of them, the most urgent on the left. On the right is the directory Heimdall is looking in or, while actions are running, how many of them are done. On a terminal showing no colors, the name of Heimdall, that count and the notices at the bottom of the screen are written between brackets.
 
 Each repository is listed with the branch it is on, when there is room for it, and its state.
 

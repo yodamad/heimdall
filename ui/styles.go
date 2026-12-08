@@ -135,6 +135,16 @@ func asciiProfile() bool {
 	return lipgloss.ColorProfile() == termenv.Ascii
 }
 
+// filled draws what has to stand out, given with a space on each side : on the background of
+// its style or, when there is no way to draw one, between brackets. These take the place of
+// the two spaces rather than being added, so that nothing moves from a terminal to the other.
+func filled(style lipgloss.Style, padded string) string {
+	if asciiProfile() {
+		return "[" + strings.TrimSuffix(strings.TrimPrefix(padded, " "), " ") + "]"
+	}
+	return style.Render(padded)
+}
+
 // segment is a part of a line of a list, with the style it is drawn with
 type segment struct {
 	style lipgloss.Style
