@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/muesli/termenv"
 	"github.com/yodamad/heimdall/entity"
 )
 
@@ -65,6 +66,25 @@ var (
 	flightColor = lipgloss.Color("#9DB8FF")
 	trackColor  = lipgloss.AdaptiveColor{Light: "#DDE3EC", Dark: "#2B3340"}
 )
+
+// asciiProfile says that nothing can be colored, bold nor reversed : every attribute is
+// dropped, not only the colors. --no-color asks for it, but NO_COLOR, CLICOLOR=0 and a
+// terminal known for no color, TERM=dumb or plain xterm, lead there as well, which is why
+// the profile is asked and not the flag.
+func asciiProfile() bool {
+	return lipgloss.ColorProfile() == termenv.Ascii
+}
+
+// filled draws what has to stand out, given with a space on each side : on the background of
+// its style or, when there is no way to draw one, between brackets. Reverse video is no
+// fallback, it is an attribute and goes with the colors. The brackets take the place of the
+// two spaces rather than being added, so that nothing moves from a terminal to the other.
+func filled(style lipgloss.Style, padded string) string {
+	if asciiProfile() {
+		return "[" + strings.TrimSuffix(strings.TrimPrefix(padded, " "), " ") + "]"
+	}
+	return style.Render(padded)
+}
 
 func behind(gf entity.GitFolder) int {
 	nb, _ := strconv.Atoi(strings.TrimSpace(gf.RemoteChanges))
