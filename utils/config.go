@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -70,6 +71,28 @@ func UseConfig() {
 	}
 	if !strings.HasSuffix(commons.WorkDir, "/") {
 		commons.WorkDir += "/"
+	}
+}
+
+// SetTheme reads which theme the TUI starts in. An unknown value is reported and falls back to
+// auto rather than being refused : a typo in the theme must not keep Heimdall from starting.
+//
+// It is called by the TUI only, not by UseConfig as SetWorkDir is : the theme is the only element
+// of the configuration file which the other commands have no use for, so reading it for them
+// would only report a typo in it above the output of a command it says nothing about.
+func SetTheme() {
+	asked := strings.TrimSpace(viper.GetString("theme"))
+	switch strings.ToLower(asked) {
+	case "":
+		// Not set : the terminal is the one asked which theme to use
+		commons.Theme = commons.ThemeAuto
+	case commons.ThemeAuto, commons.ThemeLight, commons.ThemeDark:
+		commons.Theme = strings.ToLower(asked)
+	default:
+		// Quoted, and kept out of ColorString : what the file says is not a format to expand, and
+		// a value holding an escape sequence must not reach the terminal as one
+		fmt.Println(ColorString("[light_yellow]The theme is not one of auto, light or dark: ") + strconv.Quote(asked))
+		commons.Theme = commons.ThemeAuto
 	}
 }
 

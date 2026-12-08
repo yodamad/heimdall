@@ -29,6 +29,8 @@ The state of each repository is written in plain words on its right, in a color 
 | Green | Up to date |
 | Grey | Nothing to do, but it can't be told to be up to date : no remote, branch not on origin, or last fetch more than a day old |
 
+These colors come in a light and a dark set, see [Theme](#theme).
+
 While an action is running on a repository, its state is replaced by what is being done. Then the result of the action is displayed instead, until the next one.
 
 The line at the bottom of the screen always shows the last thing Heimdall did, so that a run on many repositories is never silent : the header keeps the count of how many are done, the bottom line says what just happened. Press ++shift+l++ for the whole history.
@@ -52,6 +54,7 @@ The other commands (`git-info`, `git-clone`, `good-morning`, `env-info`) are sti
 | ++z++ | Collapse / expand all the folders |
 | ++slash++ | Filter repositories by path |
 | ++esc++ | Clear the filter, then the selection |
+| ++t++ | Switch between the light and the dark [theme](#theme) |
 | ++question++ | Help |
 | ++q++ | Quit |
 
@@ -68,6 +71,19 @@ Looking elsewhere drops the whole list and builds it again, so it is refused whi
 
 !!!info "For the session only"
     Neither key writes anything: the configuration file is left alone, and the next start reads `work_dir` and `-d` again. Set `work_dir` in the [configuration file](config.md) to always start somewhere else.
+
+## Theme
+
+Heimdall is drawn in one of two themes, a dark one and a light one. It paints its own background and writes in its own ink, so a theme is the theme you see whatever your terminal is set to: the light one is light on a dark terminal, and the dark one is dark on a light terminal. Both tell the same things in the same colors, brightly on the dark surface and darkened on the light one.
+
+From the list, as ++d++ and ++plus++ / ++minus++ are, ++t++ switches to the other and the line at the bottom of the screen says which one is now in use. It writes nothing : set [`theme`](config.md#theme) in the configuration file to always start in one of them.
+
+At startup Heimdall reads the background of your terminal and starts in the theme which matches it, so that it blends in rather than sitting on your terminal as a block of the wrong color. A terminal which does not answer is taken to be dark. That choice decides only which theme you start in, not whether the colors can be read: both themes bring their own background and their own ink with them.
+
+!!!warning "A painted background is not transparent"
+    Heimdall fills the screen, so a translucent terminal shows nothing through while it is open. Use [`--no-color`](flags.md#no-color-mode-no-color-or-n) if you would rather keep it.
+
+With [`--no-color`](flags.md#no-color-mode-no-color-or-n) nothing is colored at all, so there is no theme to switch : ++t++ says so and changes nothing.
 
 ## Selection
 

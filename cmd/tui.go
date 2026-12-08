@@ -40,6 +40,8 @@ func IsTerminal() bool {
 // current directory rather than in the home directory: that is where the user is working.
 func RunTui(c *cobra.Command) {
 	utils.UseConfig()
+	// The theme is read here and not by UseConfig : it is the TUI which is drawn in it
+	utils.SetTheme()
 	if !c.Flags().Changed("work-dir") && viper.GetString("work_dir") == "" {
 		if cwd, err := os.Getwd(); err == nil {
 			commons.WorkDir = strings.TrimSuffix(cwd, "/") + "/"
