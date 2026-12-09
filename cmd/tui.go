@@ -3,11 +3,9 @@ package cmd
 import (
 	"fmt"
 	"os"
-	"strings"
 
 	log "github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 	"github.com/yodamad/heimdall/commons"
 	"github.com/yodamad/heimdall/ui"
 	"github.com/yodamad/heimdall/utils"
@@ -18,7 +16,7 @@ var Tui = &cobra.Command{
 	Aliases: []string{"ui"},
 	Short:   "Navigate through your git repositories and run actions on them",
 	Run: func(cmd *cobra.Command, args []string) {
-		RunTui(cmd)
+		RunTui()
 	},
 }
 
@@ -36,17 +34,12 @@ func IsTerminal() bool {
 	return true
 }
 
-// RunTui opens the TUI. Without -w nor a work_dir in the configuration file, it looks in the
-// current directory rather than in the home directory: that is where the user is working.
-func RunTui(c *cobra.Command) {
+// RunTui opens the TUI. Where it looks is commons.WorkDir, resolved like it is for every other
+// command : -w, else the work_dir of the configuration file, else the current directory.
+func RunTui() {
 	utils.UseConfig()
 	// The theme is read here and not by UseConfig : it is the TUI which is drawn in it
 	utils.SetTheme()
-	if !c.Flags().Changed("work-dir") && viper.GetString("work_dir") == "" {
-		if cwd, err := os.Getwd(); err == nil {
-			commons.WorkDir = strings.TrimSuffix(cwd, "/") + "/"
-		}
-	}
 	// From now on, nothing is printed on stdout, only in log file
 	commons.TUIMode = true
 	utils.OverrideLogFile()

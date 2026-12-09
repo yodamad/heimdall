@@ -69,7 +69,14 @@ func UseConfig() {
 		}
 		SetWorkDir()
 	}
-	if !strings.HasSuffix(commons.WorkDir, "/") {
+	// Neither -w nor a work_dir in the configuration file : Heimdall works where it was started
+	// from, which is where the user is working
+	if commons.WorkDir == "" {
+		commons.WorkDir = commons.DefaultWorkDir
+	}
+	// Left empty when there is nothing to work in, rather than turned into "/" : this value is
+	// walked, and paths are built under it, so the filesystem root is the one wrong answer
+	if commons.WorkDir != "" && !strings.HasSuffix(commons.WorkDir, "/") {
 		commons.WorkDir += "/"
 	}
 }
@@ -96,18 +103,23 @@ func SetTheme() {
 	}
 }
 
+// SetWorkDir reads the work_dir of the configuration file, and only when -w was not given : the
+// flag leaves the work directory empty when it is absent, so -w wins over the file even when what
+// it names is the directory Heimdall would have picked by itself. A work_dir which is not a
+// directory is reported and left out, for UseConfig to fall back on the current directory.
 func SetWorkDir() {
-	if commons.WorkDir == "" || commons.WorkDir == commons.DefaultWorkDir {
-		workDir := viper.GetString("work_dir")
-		if workDir != "" {
-			if info, err := os.Stat(workDir); err != nil || !info.IsDir() {
-				fmt.Println(ColorString("[light_yellow]The work_dir is not a valid directory: [red]" + workDir))
-				commons.WorkDir = commons.DefaultWorkDir
-			} else {
-				commons.WorkDir = workDir
-			}
-		}
+	if commons.WorkDir != "" {
+		return
 	}
+	workDir := viper.GetString("work_dir")
+	if workDir == "" {
+		return
+	}
+	if info, err := os.Stat(workDir); err != nil || !info.IsDir() {
+		fmt.Println(ColorString("[light_yellow]The work_dir is not a valid directory: [red]" + workDir))
+		return
+	}
+	commons.WorkDir = workDir
 }
 
 func BuildMorningRoutine() MorningRoutine {

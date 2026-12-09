@@ -55,11 +55,7 @@ func ListGitDirectories(searchDepth int) []entity.GitFolder {
 		Spinner: s,
 	}
 
-	if rootDir == commons.DefaultWorkDir {
-		m.Text = ColorString("Searching in [bold]default directory[default] : " + tui.PathColor + "'" + rootDir + "'[default]")
-	} else {
-		m.Text = ColorString("Searching in " + tui.PathColor + "'" + rootDir + "'[default] ...")
-	}
+	m.Text = ColorString("Searching in " + tui.PathColor + "'" + rootDir + "'[default] ...")
 
 	// Start the spinner
 	prg := tea.NewProgram(m)
@@ -79,11 +75,35 @@ func ListGitDirectories(searchDepth int) []entity.GitFolder {
 // How often the walk says where it is : one message per visited entry would flood the program
 const scanTickEvery = 200
 
-func checkDirAndSubdirs(rootDir string, searchDepth int, spinner *tea.Program) []entity.GitFolder {
-	nbIgnoreSlashes := strings.Count(rootDir, "/")
-	if strings.HasPrefix(rootDir, "./") {
-		nbIgnoreSlashes--
+// DepthOf tells how far a folder is from the root of the search, the folders of the root being at
+// depth 1. It reads the two paths rather than counting their separators, so that the depth of a
+// folder is the same whichever way the root was written : with a trailing slash, as the work
+// directory has it, relative, or as the user typed it when asked where to search.
+func DepthOf(root string, path string) int {
+	rel, err := filepath.Rel(root, path)
+	if err != nil {
+		return 0
 	}
+	if rel == "." {
+		return 0
+	}
+	return strings.Count(rel, string(os.PathSeparator)) + 1
+}
+
+// SkipUnreadable tells a search what to do with an entry it cannot read : leave that folder and
+// keep going. A search starts where the user is, and they do not own every folder there, so one
+// unreadable folder must not cut the whole search short. A nil entry is the root itself.
+func SkipUnreadable(d fs.DirEntry) error {
+	if d == nil || d.IsDir() {
+		return fs.SkipDir
+	}
+	return nil
+}
+
+func checkDirAndSubdirs(rootDir string, searchDepth int, spinner *tea.Program) []entity.GitFolder {
+	// How deep a folder is, is read from the root itself and not from how its path is written :
+	// counting separators made "/work" and "/work/", the same directory, search one level apart
+	root := filepath.Clean(rootDir)
 	gitFoldersFound := make([]entity.GitFolder, 0)
 
 	_, err := isGitDir(rootDir)
@@ -91,17 +111,17 @@ func checkDirAndSubdirs(rootDir string, searchDepth int, spinner *tea.Program) [
 		// The walk does not know how many repositories there are before it is over, so the count
 		// grows instead of being an X of N
 		nbVisited := 0
-		filepath.WalkDir(strings.TrimPrefix(rootDir, "./"), func(path string, d fs.DirEntry, err error) error {
+		filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
-				// handle possible path err, just in case...
-				return err
+				Trace("Skip "+path+" : "+err.Error(), true)
+				return SkipUnreadable(d)
 			}
 			// Saying where the walk is on every single entry floods the program and slows it down
 			nbVisited++
 			if nbVisited%scanTickEvery == 0 {
 				spinner.Send(tui.UpdateMessage{Message: fmt.Sprintf("🔍 %d repositories found, scanning %s", len(gitFoldersFound), path)})
 			}
-			if d.IsDir() && (strings.Count(path, string(os.PathSeparator))-nbIgnoreSlashes) >= searchDepth {
+			if d.IsDir() && DepthOf(root, path) > searchDepth {
 				Trace("Skip "+path, true)
 				return fs.SkipDir
 			} else if d.IsDir() {

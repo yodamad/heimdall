@@ -50,8 +50,12 @@ var GitClone = &cobra.Command{
 		if keepSuffix && !hostname {
 			utils.TraceWarn(utils.ColorString("[bold]keep-suffix[reset][light_yellow] option is ignored because [bold]host[reset][light_yellow] option is not enabled"))
 		}
-		if !strings.HasSuffix(commons.WorkDir, "/") {
-			commons.WorkDir += "/"
+		// UseConfig has appended the trailing slash, and leaves the work directory empty only when
+		// there is nowhere to work in at all. Cloning then would write to the filesystem root,
+		// because the path of a repository starts with its own slash : nothing is cloned instead.
+		if commons.WorkDir == "" {
+			utils.TraceWarn(utils.ColorString("[light_yellow]Nowhere to clone into : no [bold]-w[reset][light_yellow], no [bold]work_dir[reset][light_yellow] and no current directory"))
+			return
 		}
 		clone(args[0])
 	},

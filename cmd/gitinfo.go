@@ -80,11 +80,7 @@ func listGitDirs() {
 		Spinner: s,
 	}
 
-	if rootDir == commons.DefaultWorkDir {
-		m.Text = utils.ColorString("Searching in [bold]default directory[default] : " + tui.PathColor + "'" + rootDir + "'[default]")
-	} else {
-		m.Text = utils.ColorString("Searching in " + tui.PathColor + "'" + rootDir + "'[default] ...")
-	}
+	m.Text = utils.ColorString("Searching in " + tui.PathColor + "'" + rootDir + "'[default] ...")
 
 	// Start the spinner
 	prg := tea.NewProgram(m)
@@ -102,10 +98,9 @@ func listGitDirs() {
 const scanTickEvery = 200
 
 func checkDir(rootDir string, spinner *tea.Program) tea.Cmd {
-	nbIgnoreSlashes := strings.Count(rootDir, "/")
-	if strings.HasPrefix(rootDir, "./") {
-		nbIgnoreSlashes--
-	}
+	// How deep a folder is, is read from the root itself and not from how its path is written :
+	// counting separators made "/work" and "/work/", the same directory, search one level apart
+	root := filepath.Clean(rootDir)
 	nbGitFolders := 0
 	nbSkippedFolders := 0
 
@@ -118,17 +113,23 @@ func checkDir(rootDir string, spinner *tea.Program) tea.Cmd {
 		// The walk does not know how many repositories there are before it is over, so the count
 		// grows instead of being an X of N
 		nbVisited := 0
-		filepath.WalkDir(strings.TrimPrefix(rootDir, "./"), func(path string, d fs.DirEntry, err error) error {
+		filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
-				// handle possible path err, just in case...
-				return err
+				// Reported with the other skipped folders, under '-v'. A root which cannot be read
+				// at all is not one of them : it is no folder of the search, and what is printed
+				// when nothing is found already asks whether the path was the right one.
+				utils.Trace("Skip "+path+" : "+err.Error(), true)
+				if d != nil {
+					nbSkippedFolders++
+				}
+				return utils.SkipUnreadable(d)
 			}
 			// Saying where the walk is on every single entry floods the program and slows it down
 			nbVisited++
 			if nbVisited%scanTickEvery == 0 {
 				spinner.Send(tui.UpdateMessage{Message: fmt.Sprintf("🔍 %d repositories found, scanning %s", nbGitFolders, path)})
 			}
-			if d.IsDir() && (strings.Count(path, string(os.PathSeparator))-nbIgnoreSlashes) >= searchDepth {
+			if d.IsDir() && utils.DepthOf(root, path) > searchDepth {
 				utils.Trace("Skip "+path, true)
 				return fs.SkipDir
 			} else if d.IsDir() {

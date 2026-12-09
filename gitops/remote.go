@@ -167,8 +167,10 @@ func authFor(repo *git.Repository, spinner *tea.Program) (string, transport.Auth
 			notifyError(spinner, "Cannot parse URL : ", err)
 			return "", nil, err
 		}
-		hostname := strings.TrimPrefix(gitUrl.Hostname(), "www.")
-		if token := utils.GetToken(hostname, spinner); token != "" {
+		// The host as the remote names it, and not the one HostOf reads for display : a token goes
+		// to the host it is configured for and to no other, so "www." is not trimmed off here.
+		// www.host and host are one server often, never always, and the token is the user's.
+		if token := utils.GetToken(gitUrl.Hostname(), spinner); token != "" {
 			return connectionType, &http.BasicAuth{Password: token}, nil
 		}
 	}

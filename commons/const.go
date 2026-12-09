@@ -24,7 +24,22 @@ var DefaultConfFolder = DefaultConfFolderFunc()
 // DefaultConfigFile /* Default config file name */
 var DefaultConfigFile = "heimdall.yml"
 
-var DefaultWorkDirFunc = func() string { home, _ := os.UserHomeDir(); return home }
+// DefaultWorkDirFunc gives the directory Heimdall works in when it is told no other one : the
+// current directory, because that is where the user is working. The home directory is the fallback
+// when the current one cannot be read, as this value is walked and built upon.
+//
+// It is read when -w is absent and the configuration file has no work_dir : see SetWorkDir.
+var DefaultWorkDirFunc = func() string { return workDirFrom(os.Getwd) }
+
+// workDirFrom is DefaultWorkDirFunc with the reading of the current directory handed to it : a test
+// cannot leave the process without one, so the fallback is reachable no other way
+func workDirFrom(getwd func() (string, error)) string {
+	if cwd, err := getwd(); err == nil && cwd != "" {
+		return cwd
+	}
+	home, _ := os.UserHomeDir()
+	return home
+}
 
 var DefaultLogFolder = DefaultLogDirFunc()
 var DefaultLogDirFunc = func() string {
@@ -37,7 +52,8 @@ var DefaultLogDirFunc = func() string {
 	}
 }
 
-// DefaultWorkDir /* Default work folder */
+// DefaultWorkDir /* Default work folder : the directory Heimdall was started from, without a
+// trailing slash, which UseConfig appends */
 var DefaultWorkDir = DefaultWorkDirFunc()
 
 // MaxDepth /* Depth of search */

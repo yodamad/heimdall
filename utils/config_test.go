@@ -59,7 +59,8 @@ func TestUseConfigOK(t *testing.T) {
 
 	// Test case where the input config file exists and is valid
 	commons.InputConfigFile = "test_config.yaml"
-	commons.WorkDir = commons.DefaultWorkDir
+	// What the flag leaves when -w is not given : the work_dir of the file is then read
+	commons.WorkDir = ""
 	configContent := `
 work_dir: /tmp
 platforms:
@@ -95,7 +96,7 @@ platforms:
 func TestDefaultConfigForIncorrectFile(t *testing.T) {
 	// Test case where the input config file does not exist
 	commons.InputConfigFile = "non_existent_config.yaml"
-	commons.WorkDir = commons.DefaultWorkDir
+	commons.WorkDir = ""
 
 	UseConfig()
 
@@ -112,7 +113,7 @@ func TestIncorrectConfigFileContent(t *testing.T) {
 		commons.InputConfigFile = originalInputConfigFile
 		commons.WorkDir = originalWorkDir
 	}()
-	commons.WorkDir = commons.DefaultWorkDir
+	commons.WorkDir = ""
 	commons.InputConfigFile = "test_invalid_work_dir_config.yaml"
 	configContent := `
 work_dir: /invalid_dir
@@ -127,6 +128,82 @@ work_dir: /invalid_dir
 
 	if commons.WorkDir != commons.DefaultWorkDir+"/" {
 		t.Errorf("Expected WorkDir to be '%s', got '%s'", commons.DefaultWorkDir, commons.WorkDir)
+	}
+}
+
+// TestWorkDirDefaultsToTheCurrentDirectory pins what Heimdall does when it is not told where to
+// work : without -w and without a configuration file, it works where it was started from
+func TestWorkDirDefaultsToTheCurrentDirectory(t *testing.T) {
+	// Setup
+	originalInputConfigFile := commons.InputConfigFile
+	originalWorkDir := commons.WorkDir
+	defer func() {
+		commons.InputConfigFile = originalInputConfigFile
+		commons.WorkDir = originalWorkDir
+		viper.Reset()
+	}()
+	originalConfiguredPlatforms := ConfiguredPlatforms
+	defer func() { ConfiguredPlatforms = originalConfiguredPlatforms }()
+	viper.Reset()
+
+	commons.InputConfigFile = "non_existent_config.yaml"
+	// What the flag leaves when -w is not given
+	commons.WorkDir = ""
+
+	UseConfig()
+
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatalf("Failed to read the current directory: %v", err)
+	}
+	if commons.WorkDir != cwd+"/" {
+		t.Errorf("Expected WorkDir to be '%s', got '%s'", cwd+"/", commons.WorkDir)
+	}
+}
+
+// TestFlagWorkDirWinsOverConfigFile pins the precedence : -w beats the work_dir of the
+// configuration file, which itself beats the current directory. The second case is the one which
+// makes -w win on its own and not because the directory it names happens to differ from the
+// default : passing the directory Heimdall would have picked by itself still beats the file.
+func TestFlagWorkDirWinsOverConfigFile(t *testing.T) {
+	// Setup
+	originalInputConfigFile := commons.InputConfigFile
+	originalWorkDir := commons.WorkDir
+	originalConfiguredPlatforms := ConfiguredPlatforms
+	defer func() {
+		commons.InputConfigFile = originalInputConfigFile
+		commons.WorkDir = originalWorkDir
+		ConfiguredPlatforms = originalConfiguredPlatforms
+		viper.Reset()
+	}()
+	viper.Reset()
+
+	commons.InputConfigFile = "test_flag_work_dir_config.yaml"
+	configContent := `
+work_dir: /tmp
+`
+	if err := os.WriteFile(commons.InputConfigFile, []byte(configContent), 0644); err != nil {
+		t.Fatalf("Failed to create test config file: %v", err)
+	}
+	defer os.Remove(commons.InputConfigFile)
+
+	for _, tc := range []struct {
+		name  string
+		asked string
+	}{
+		{"another directory", t.TempDir()},
+		{"the current directory, which is the default", commons.DefaultWorkDir},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// What the flag leaves when -w is given
+			commons.WorkDir = tc.asked
+
+			UseConfig()
+
+			if commons.WorkDir != tc.asked+"/" {
+				t.Errorf("Expected WorkDir to be '%s', got '%s'", tc.asked+"/", commons.WorkDir)
+			}
+		})
 	}
 }
 
