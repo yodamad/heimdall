@@ -25,6 +25,8 @@ The prefix decides : a value starting with `keyring.` is read from the keyring, 
         type: github
     ```
 
+A platform is keyed by its host, written as your remotes write it : the token of `example.com` is sent to `example.com` and to no other host, `www.example.com` included. Configure both if both appear in your remotes.
+
 For each platform, you can define the following elements (some can reference an environment variable or the keyring):
 
 | Element | Description | Support `env.` and `keyring.` |

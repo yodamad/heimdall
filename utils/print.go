@@ -161,7 +161,9 @@ func PrintTable(gitFolders []entity.GitFolder) {
 
 func VisualDisplayRepo(repo string) string {
 	cleanRootDir := strings.TrimPrefix(commons.WorkDir, "./")
-	coloredRepo := strings.Replace(repo, cleanRootDir, ColorString("[dark_gray]"+cleanRootDir+"[default]"), -1)
+	// Once : the work directory is the prefix of the path, and replacing every occurrence paints
+	// the separators of the whole path when it is "/"
+	coloredRepo := strings.Replace(repo, cleanRootDir, ColorString("[dark_gray]"+cleanRootDir+"[default]"), 1)
 	return coloredRepo
 }
 

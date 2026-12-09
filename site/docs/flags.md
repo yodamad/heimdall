@@ -24,9 +24,11 @@ You can override this value with this flag to specify the path of your log file 
 
 ## Work directory : `--work-dir` or `-w`
 
-By default, Heimdall will run in the home directory, except the [TUI](tui.md) which starts in the current directory. You can override this directory in the [configuration-file](#config-file-config-file-or-f).
+By default, Heimdall runs in the current directory, the one it was started from, whichever command is run. You can override this directory in the [configuration-file](#config-file-config-file-or-f).
 
 But you can also define it at run time with this option. It will override the potential value existing in the configuration file.
+
+Mind where you start Heimdall : [`git-info`](git-info.md) and the [TUI](tui.md) contact the remote of every repository they find, with your credentials, so do not run them in a directory of repositories you do not know.
 
 ## Verbose mode : `--verbose` or `-v`
 

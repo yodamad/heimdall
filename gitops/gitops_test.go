@@ -7,8 +7,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing/transport/http"
+	"github.com/spf13/viper"
 	"github.com/yodamad/heimdall/commons"
 	"github.com/yodamad/heimdall/entity"
+	"github.com/yodamad/heimdall/utils"
 )
 
 func run(t *testing.T, dir string, args ...string) {
@@ -172,5 +176,57 @@ func TestConnectionTypeAndHostOfLookAtTheSchemeFirst(t *testing.T) {
 		if got := HostOf(c.remote); got != c.host {
 			t.Errorf("HostOf(%q) = %q, expected %q", c.remote, got, c.host)
 		}
+	}
+}
+
+// A search now starts where the user is, so it reaches repositories they did not clone themselves,
+// and it fetches every one of them. The token of a platform is theirs : it goes to the host the
+// remote names, and not to a host whose name merely contains it.
+func TestAuthForSendsTheTokenOnlyToTheHostItIsConfiguredFor(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is required")
+	}
+	defer viper.Reset()
+	viper.Reset()
+	// Read as a file would be : viper splits a key on its dots, so a host cannot be set as a map
+	viper.SetConfigType("yaml")
+	if err := viper.ReadConfig(strings.NewReader("platforms:\n  example.com:\n    type: github\n    token: a-token\n")); err != nil {
+		t.Fatalf("Failed to read the configuration: %v", err)
+	}
+	utils.BuildPlatforms()
+
+	for _, c := range []struct {
+		name          string
+		origin        string
+		authenticated bool
+	}{
+		{"the configured host", "https://example.com/group/repo.git", true},
+		{"a host which only reads like it", "https://www.example.com/group/repo.git", false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+			run(t, dir, "init")
+			run(t, dir, "remote", "add", commons.RemoteName, c.origin)
+			repo, err := git.PlainOpen(dir)
+			if err != nil {
+				t.Fatalf("Failed to open the repository: %v", err)
+			}
+
+			_, auth, err := authFor(repo, nil)
+
+			if err != nil {
+				t.Fatalf("Expected no error, got %v", err)
+			}
+			if c.authenticated != (auth != nil) {
+				t.Fatalf("Expected authenticated=%v for '%s', got %v", c.authenticated, c.origin, auth)
+			}
+			if auth == nil {
+				return
+			}
+			basic, isBasic := auth.(*http.BasicAuth)
+			if !isBasic || basic.Password != "a-token" {
+				t.Errorf("Expected the configured token, got %v", auth)
+			}
+		})
 	}
 }

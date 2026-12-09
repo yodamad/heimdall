@@ -22,7 +22,7 @@ You can check, update, ... everything easily
 	Example: utils.ColorString("[light_blue]heimdall -h"),
 	RunE: func(c *cobra.Command, args []string) error {
 		if len(args) == 0 && cmd.IsTerminal() {
-			cmd.RunTui(c)
+			cmd.RunTui()
 			return nil
 		}
 		c.Help()
@@ -44,7 +44,8 @@ func init() {
 	rootCmd.AddCommand(cmd.Tui)
 	rootCmd.PersistentFlags().BoolVarP(&commons.Verbose, "verbose", "v", false, "verbose output")
 	rootCmd.PersistentFlags().StringVarP(&commons.LogDir, "log-dir", "l", commons.DefaultLogFolder, "log directory")
-	rootCmd.PersistentFlags().StringVarP(&commons.WorkDir, "work-dir", "w", commons.DefaultWorkDir, "work directory")
+	// Left empty on purpose : that is how UseConfig tells -w was not given, and -w then wins
+	rootCmd.PersistentFlags().StringVarP(&commons.WorkDir, "work-dir", "w", "", "work directory (default: work_dir from the config file, else the directory you are in)")
 	rootCmd.PersistentFlags().StringVarP(&commons.InputConfigFile, "config-file", "c", commons.InputConfigFile, "config file")
 	rootCmd.PersistentFlags().BoolVarP(&commons.NoColor, "no-color", "n", false, "no color output")
 

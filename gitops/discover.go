@@ -4,7 +4,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
+
+	"github.com/yodamad/heimdall/utils"
 )
 
 func IsGitDir(path string) bool {
@@ -22,16 +23,12 @@ func Discover(root string, depth int) []string {
 	found := make([]string, 0)
 	filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
-			if d != nil && d.IsDir() {
-				return fs.SkipDir
-			}
-			return nil
+			return utils.SkipUnreadable(d)
 		}
 		if !d.IsDir() || path == root {
 			return nil
 		}
-		rel, _ := filepath.Rel(root, path)
-		if strings.Count(rel, string(os.PathSeparator))+1 > depth {
+		if utils.DepthOf(root, path) > depth {
 			return fs.SkipDir
 		}
 		if IsGitDir(path) {
