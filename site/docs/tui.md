@@ -16,7 +16,7 @@ On a terminal less than 80 columns wide, the list and the details are displayed 
 
 Above the list, the header tells how many repositories are in each state, and the colored band below it shows the share of each of them, the most urgent on the left. On the right is the directory Heimdall is looking in or, while actions are running, how many of them are done. On a terminal showing no colors, the name of Heimdall, that count and the notices at the bottom of the screen are written between brackets.
 
-Each repository is listed with the branch it is on, when there is room for it, and its state.
+Each repository is listed with the branch it is on, when there is room for it, and its state. A `WT` column counts the [worktrees](#worktrees) it has besides the folder it is listed by, lit when some of them can be removed with ++w++.
 
 The state of each repository is written in plain words on its right, in a color telling how urgent it is.
 
@@ -55,7 +55,7 @@ The other commands (`git-info`, `git-clone`, `good-morning`, `env-info`) are sti
 | ++slash++ | Filter repositories by path |
 | ++esc++ | Clear the filter, then the selection |
 | ++t++ | Switch between the light and the dark [theme](#theme) |
-| ++question++ | Help |
+| ++question++ | The keys, grouped by what they are for, in two columns when the terminal is wide enough. Any key goes back, or ++esc++ when the terminal is too short for the whole page, which then scrolls like the list |
 | ++q++ | Quit |
 
 ## Where to look

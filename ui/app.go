@@ -151,6 +151,9 @@ type model struct {
 	// log is the store read : injectable, so that the tests do not depend on the default one
 	log *activity.Log
 
+	// the help page, only ever scrolled on a terminal too short for even two tight columns
+	helpView viewport.Model
+
 	filter    textinput.Model
 	dirInput  textinput.Model
 	cmdInput  textinput.Model
@@ -216,6 +219,7 @@ func newModel(root string, depth int) *model {
 		logView:     viewport.New(0, 0),
 		logFollow:   true,
 		log:         activity.Default,
+		helpView:    viewport.New(0, 0),
 	}
 }
 
@@ -235,6 +239,12 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmd = activityTickCmd()
 
 	case tea.WindowSizeMsg:
+		// A terminal says its size again on things which did not change it, a tmux detach and
+		// re-attach for one. Laying everything out again on those would take the help page back to
+		// its top under a reader who is halfway down it.
+		if msg.Width == m.width && msg.Height == m.height {
+			break
+		}
 		m.width, m.height = msg.Width, msg.Height
 		m.layout()
 
@@ -447,8 +457,7 @@ func (m *model) handleKey(key tea.KeyMsg) tea.Cmd {
 		return nil
 
 	case modeHelp:
-		m.mode = modeList
-		return nil
+		return m.handleHelpKey(key)
 
 	case modeCreds:
 		return m.handleCredsKey(key)
@@ -495,7 +504,7 @@ func (m *model) handleKey(key tea.KeyMsg) tea.Cmd {
 	case "q":
 		return tea.Quit
 	case "?":
-		m.mode = modeHelp
+		return m.openHelp()
 	case "c":
 		if m.credOffer != "" {
 			host := m.credOffer
@@ -1162,6 +1171,11 @@ func (m *model) layout() {
 	m.logView.Width = m.width - 2
 	m.logView.Height = m.paneH - 1
 	m.syncLogView()
+	// The help has no title above it, so it takes the whole pane. It is laid out again at every
+	// resize because the layout follows the size : one column can become two, and back.
+	m.helpView.Width = m.width - 2
+	m.helpView.Height = m.paneH
+	m.syncHelpView()
 	m.filter.Width = m.width - 10
 	m.dirInput.Width = m.width - 10
 	m.cmdInput.Width = m.width - 10
