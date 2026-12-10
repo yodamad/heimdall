@@ -23,65 +23,14 @@ const (
 	stateW   = 28
 	dividerW = 3
 
+	// What a divider is drawn with, in dividerW cells : the list and the details are told apart
+	// by it, and so are the two columns of the help page
+	dividerGlyph = " │ "
+
 	// in the branches of the detail pane
 	branchStateW = 17
 	branchAgeW   = 10
 )
-
-const helpText = `Move
-  ↑/↓ j/k      move
-  g/G          first / last repository
-  pgup/pgdown  previous / next page
-  tab          go to the details, tab again to go back
-  /            filter repositories by path
-  esc          clear the filter, then the selection
-  enter        collapse / expand the folder
-  ← h          collapse the folder, or go to the folder the line is in
-  → l          expand the folder, or go into it
-  z            collapse / expand all the folders
-
-Where to look, for this session only : the header says where, and how deep
-  d            look in another folder, d enter goes into the one under the cursor
-  +/-          look one level deeper / less deep
-
-Select
-  space        select / unselect the repository, or all the ones of the folder
-  a            select / unselect all the listed repositories
-  u            select the repositories which can be pulled
-
-Act on the selected repositories, or if none on the current one or folder
-  r            read local status again
-  f            fetch
-  p            pull, skipped when there are local changes
-  w            remove the unused worktrees, the ones holding changes, commits of
-               their own or a lock are kept. The WT column counts the worktrees a
-               repository has besides its own folder, lit when some can be removed
-  m            run the morning routine
-  !            run a command
-
-Activity
-  L                show what Heimdall is doing, esc to go back
-  ↑/↓ pgup/pgdown  scroll the activity, G to follow the last lines again
-
-  While an action runs on several repositories, a panel under the list says
-  how far along it is, what each repository is busy with, and what has failed.
-  It goes away once the run is over.
-
-In the details
-  ↑/↓ j/k      choose a branch of the repository, pgup/pgdown to scroll
-  enter        switch to the chosen branch
-
-Credentials
-  c            check the token of each platform, and update the ones which need it
-  space a      choose the platforms sharing the credential to store
-  enter        store a new secret in the keyring for the chosen platforms
-  r            check the credentials again
-
-  t            switch between the light and the dark theme, for this session only
-  q            quit
-
-A folder lists its folders, then its repositories, the ones needing attention first. Nothing is fetched at startup:
-what the list knows about origin dates from the last fetch, press f to check origin.`
 
 var busyVerbs = map[string]string{
 	busyStatus:  "reading",
@@ -101,12 +50,10 @@ func (m *model) View() string {
 	var body []string
 	switch {
 	case m.mode == modeHelp:
-		lines := strings.Split(helpText, "\n")
-		for _, line := range lines {
-			// Short terminals get the help without its blank lines
-			if line != "" || len(lines) <= m.paneH {
-				body = append(body, " "+fit(line, m.width-1))
-			}
+		// The page is already laid out to the pane it has, see helpLines : all that is left is to
+		// show the part of it the viewport is on
+		for _, line := range strings.Split(m.helpView.View(), "\n") {
+			body = append(body, " "+line)
 		}
 	case m.mode == modeCreds:
 		body = m.credsLines()
@@ -119,9 +66,9 @@ func (m *model) View() string {
 	case m.narrow():
 		body = m.listLines()
 	default:
-		divider := dimStyle.Render(" │ ")
+		divider := dimStyle.Render(dividerGlyph)
 		if m.detailFocus {
-			divider = lipgloss.NewStyle().Foreground(selectColor).Render(" │ ")
+			divider = lipgloss.NewStyle().Foreground(selectColor).Render(dividerGlyph)
 		}
 		detail := m.detailLines()
 		for i, line := range m.listLines() {
@@ -314,6 +261,12 @@ func (m *model) keysLine() string {
 		keys = []string{"y confirm", "any other key cancel"}
 	case m.mode == modeHelp:
 		keys = []string{"any key go back"}
+		// A page which does not fit takes the keys it is scrolled with, so "any key" stops being
+		// true : what is left is named, rather than claiming any other key goes back when ten of
+		// them scroll instead
+		if m.helpScrolls() {
+			keys = []string{"↑↓ scroll", "esc go back"}
+		}
 	case m.mode == modeCreds:
 		keys = m.credsKeys()
 	case m.mode == modeLogs:
