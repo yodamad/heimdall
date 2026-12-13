@@ -5,13 +5,11 @@ import (
 	"fmt"
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing/transport/http"
-	"github.com/google/go-github/v68/github"
 	log "github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
 	"github.com/yodamad/heimdall/commons"
 	"github.com/yodamad/heimdall/creds"
 	"github.com/yodamad/heimdall/utils"
-	gitlab "gitlab.com/gitlab-org/api/client-go"
 	"io"
 	"net/url"
 	"os"
@@ -105,11 +103,7 @@ func cloneGitlabGroup(groupUrl string) {
 		return
 	}
 
-	projects, _, err := gitlabClient.Groups.ListGroupProjects(strings.TrimPrefix(groupPath, "/"), &gitlab.ListGroupProjectsOptions{
-		ListOptions:      gitlab.ListOptions{},
-		Archived:         gitlab.Ptr(false),
-		IncludeSubGroups: gitlab.Ptr(true),
-	})
+	projects, err := listGitlabProjects(gitlabClient, strings.TrimPrefix(groupPath, "/"))
 	if err != nil {
 		utils.TraceWarn(utils.ColorString("Cannot retrieve projects from group : [red]" + err.Error()))
 	}
@@ -135,7 +129,7 @@ func cloneGithubGroup(orgUrl string) {
 		return
 	}
 	cleanUrl := strings.TrimSuffix(strings.TrimPrefix(orgPath, "/"), "/")
-	repos, _, err := githubClient.Repositories.ListByOrg(context.Background(), cleanUrl, &github.RepositoryListByOrgOptions{})
+	repos, err := listGithubRepos(context.Background(), githubClient, cleanUrl)
 	if err != nil {
 		utils.TraceWarn(utils.ColorString("Cannot retrieve projects from group : [red]" + err.Error()))
 	}
