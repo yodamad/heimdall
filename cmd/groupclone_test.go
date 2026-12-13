@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"slices"
@@ -117,5 +118,21 @@ func TestCloneGroupClonesInParallelThenSkips(t *testing.T) {
 	}
 	if cloned, skipped, failed := cloneGroup(urls); cloned != 0 || skipped != 8 || failed != 0 {
 		t.Fatalf("second run: %d cloned, %d skipped, %d failed", cloned, skipped, failed)
+	}
+}
+
+// GitHub refuses a token sent with an empty user name, and answers that the repository is not found
+func TestDoCloneSendsAUserNameWithTheToken(t *testing.T) {
+	var user, password string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		user, password, _ = r.BasicAuth()
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer server.Close()
+
+	_ = doClone(server.URL+"/o/r", t.TempDir()+"/r", "secret")
+
+	if user == "" || password != "secret" {
+		t.Fatalf("got user %q and a password of %d characters", user, len(password))
 	}
 }

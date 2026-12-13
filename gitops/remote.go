@@ -171,7 +171,7 @@ func authFor(repo *git.Repository, spinner *tea.Program) (string, transport.Auth
 		// to the host it is configured for and to no other, so "www." is not trimmed off here.
 		// www.host and host are one server often, never always, and the token is the user's.
 		if token := utils.GetToken(gitUrl.Hostname(), spinner); token != "" {
-			return connectionType, &http.BasicAuth{Password: token}, nil
+			return connectionType, &http.BasicAuth{Username: commons.TokenUser, Password: token}, nil
 		}
 	}
 	return connectionType, nil, nil

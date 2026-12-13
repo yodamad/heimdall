@@ -247,7 +247,7 @@ func doClone(inputUrl string, path string, token string) error {
 	}
 
 	_, err = git.PlainClone(path, false, &git.CloneOptions{
-		Auth:     &http.BasicAuth{Password: token},
+		Auth:     &http.BasicAuth{Username: commons.TokenUser, Password: token},
 		URL:      inputUrl + ".git",
 		Progress: progress,
 	})
