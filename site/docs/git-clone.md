@@ -20,7 +20,7 @@ For example, running `heimdall git-clone -g https://github.com/yodamad-actions` 
 
 ![Clone group](./assets/heimdall-git-clone-group.gif)
 
-The repositories are cloned one after the other, and each line is numbered so that a group of forty is not a silent wait :
+By default the repositories are cloned one after the other, and each line is numbered so that a group of forty is not a silent wait :
 
 ```
 📦 37 repositories to clone
@@ -33,6 +33,17 @@ The repositories are cloned one after the other, and each line is numbered so th
 The summary at the end counts what really was cloned : a repository which could not be is counted as failed, and said so on its own line.
 
 With [`--verbose`](flags.md), the progress of git itself (counting and compressing objects) is displayed too. Cloning a single repository prints what it always printed, without any numbering.
+
+With GitHub, the URL can also be the one of a user account (`https://github.com/<user>`). Your own private repositories are included.
+
+Running the command again only clones what is missing : a repository already there is skipped, not updated. Use [`good-morning`](good-morning.md) to pull them.
+
+| Flag (with `-g`) | Effect |
+|------|--------|
+| `--jobs N` | Clone `N` repositories at once, 1 by default |
+| `--exclude a,owner/b` | Leave these repositories out : neither cloned nor synced |
+| `--max-size MB` | GitHub only. Don't clone repositories bigger than this |
+| `--sync-forks` | GitHub only. Sync the default branch of each fork with its upstream. **This modifies your forks on GitHub** |
 
 ### Include hostname: `--include-hostname` or `i`
 

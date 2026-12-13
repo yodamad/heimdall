@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing/transport/http"
@@ -9,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/yodamad/heimdall/commons"
 	"github.com/yodamad/heimdall/creds"
+	"github.com/yodamad/heimdall/gitops"
 	"github.com/yodamad/heimdall/utils"
 	"io"
 	"net/url"
@@ -55,6 +57,9 @@ var GitClone = &cobra.Command{
 			utils.TraceWarn(utils.ColorString("[light_yellow]Nowhere to clone into : no [bold]-w[reset][light_yellow], no [bold]work_dir[reset][light_yellow] and no current directory"))
 			return
 		}
+		if !isGroupClone && (syncForksFlag || maxSizeMB > 0 || len(excluded) > 0 || jobs > 1) {
+			utils.TraceWarn(utils.ColorString("[light_yellow]sync-forks, max-size, exclude and jobs are ignored without [bold]clone-group"))
+		}
 		clone(args[0])
 	},
 }
@@ -84,7 +89,7 @@ func clone(urlArg string) {
 			utils.TraceWarn("Platform type not supported yet (only gitlab & github for now)")
 		}
 	} else {
-		cloneRepo(urlArg, 1, 1)
+		cloneRepo(urlArg, 1, 1, func(host string) string { return utils.GetToken(host, nil) })
 	}
 }
 
@@ -108,9 +113,14 @@ func cloneGitlabGroup(groupUrl string) {
 		utils.TraceWarn(utils.ColorString("Cannot retrieve projects from group : [red]" + err.Error()))
 	}
 
+	if syncForksFlag || maxSizeMB > 0 {
+		utils.TraceWarn("sync-forks and max-size are only supported on GitHub, ignored")
+	}
 	urls := make([]string, 0, len(projects))
 	for _, project := range projects {
-		urls = append(urls, project.WebURL)
+		if !isExcluded(excluded, project.Path, project.PathWithNamespace) {
+			urls = append(urls, project.WebURL)
+		}
 	}
 	cloneGroup(urls)
 }
@@ -120,7 +130,7 @@ func cloneGithubGroup(orgUrl string) {
 	hostnameOfOrg := parsedUrl.Hostname()
 	orgPath := parsedUrl.Path
 
-	utils.Trace(utils.ColorString("[light_blue] Listing projects in [yellow]GitHub[light_blue] organization [cyan]"+orgUrl), false)
+	utils.Trace(utils.ColorString("[light_blue] Listing projects in [yellow]GitHub[light_blue] owner [cyan]"+orgUrl), false)
 
 	// Built for this host too, so that a GitHub Enterprise organization is listed on its own instance
 	githubClient, err := creds.GitHubClient(hostnameOfOrg, utils.GetToken(hostnameOfOrg, nil), apiTimeout)
@@ -133,33 +143,43 @@ func cloneGithubGroup(orgUrl string) {
 	if err != nil {
 		utils.TraceWarn(utils.ColorString("Cannot retrieve projects from group : [red]" + err.Error()))
 	}
-	urls := make([]string, 0, len(repos))
-	for _, project := range repos {
-		urls = append(urls, strings.TrimSuffix(project.GetCloneURL(), ".git"))
+	if syncForksFlag {
+		syncForks(context.Background(), githubClient, repos, excluded)
 	}
+	urls := selectGithubURLs(repos, excluded, maxSizeMB)
 	cloneGroup(urls)
 }
 
-// cloneGroup clones the repositories of a group one after the other, saying how far along it is.
-//
-// It stays sequential on purpose : asking for a token may prompt, and several clones prompting at
-// once would fight over the terminal. What was missing is the count, not the speed.
-func cloneGroup(urls []string) {
+// cloneGroup clones the repositories of a group, --jobs at a time, saying how far along it is.
+// The ones already cloned are skipped, so that the command can be run again.
+func cloneGroup(urls []string) (cloned, skipped, failed int) {
 	utils.Trace(utils.ColorString("[light_blue]📦 "+strconv.Itoa(len(urls))+" repositories to clone"), false)
 
-	failed := 0
-	for i, projectUrl := range urls {
-		if err := cloneRepo(projectUrl, i+1, len(urls)); err != nil {
+	tokens := tokensFor(urls)
+	results := make([]error, len(urls))
+	forEach(len(urls), jobs, func(i int) {
+		results[i] = cloneRepo(urls[i], i+1, len(urls), func(host string) string { return tokens[host] })
+	})
+	for _, err := range results {
+		switch {
+		case err == nil:
+			cloned++
+		case errors.Is(err, errAlreadyCloned):
+			skipped++
+		default:
 			failed++
 		}
 	}
 
-	done := len(urls) - failed
-	summary := "[light_blue]🏁 " + strconv.Itoa(done) + " cloned"
+	summary := "[light_blue]🏁 " + strconv.Itoa(cloned) + " cloned"
+	if skipped > 0 {
+		summary += "[light_blue], " + strconv.Itoa(skipped) + " already there"
+	}
 	if failed > 0 {
 		summary += "[light_blue], [red]" + strconv.Itoa(failed) + " failed"
 	}
 	utils.Trace(utils.ColorString(summary), false)
+	return cloned, skipped, failed
 }
 
 // progressPrefix numbers a repository in a group clone. It is empty when there is only one, so
@@ -171,25 +191,37 @@ func progressPrefix(index, total int) string {
 	return "[" + strconv.Itoa(index) + "/" + strconv.Itoa(total) + "] "
 }
 
-func cloneRepo(inputUrl string, index, total int) error {
+var errAlreadyCloned = errors.New("already cloned")
+
+// targetPath is where a repository is cloned : the work directory followed by the path of its URL
+func targetPath(inputUrl string) string {
+	parsedUrl, _ := url.Parse(inputUrl)
+	path := commons.WorkDir + parsedUrl.Path
+	if hostname {
+		host := parsedUrl.Hostname()
+		if !keepSuffix {
+			host = regexp.MustCompile(`\.[a-zA-Z]+$`).ReplaceAllString(host, "")
+		}
+		path = commons.WorkDir + host + parsedUrl.Path
+	}
+	return strings.ReplaceAll(path, "//", "/")
+}
+
+// shortcut: a .git folder is enough, so a clone killed halfway is skipped too. Check HEAD if it happens.
+func isCloned(inputUrl string) bool {
+	return gitops.IsGitDir(targetPath(inputUrl))
+}
+
+func cloneRepo(inputUrl string, index, total int, tokenFor func(host string) string) error {
 	prefix := progressPrefix(index, total)
+	if isCloned(inputUrl) {
+		utils.Trace(utils.ColorString("[light_blue]⏭️  "+prefix+"[cyan]"+targetPath(inputUrl)+"[light_blue] is already a git repository, skipped"), false)
+		return errAlreadyCloned
+	}
 	utils.Trace(utils.ColorString("[light_blue]🧬 "+prefix+"Cloning [cyan]"+inputUrl+"..."), false)
 
 	parsedUrl, _ := url.Parse(inputUrl)
-	hostnameOfRepo := parsedUrl.Hostname()
-	pathToRepo := parsedUrl.Path
-
-	var err error
-	if hostname {
-		if !keepSuffix {
-			re := regexp.MustCompile(`\.[a-zA-Z]+$`)
-			hostnameOfRepo = re.ReplaceAllString(hostnameOfRepo, "")
-		}
-		err = doClone(inputUrl, commons.WorkDir+hostnameOfRepo+pathToRepo)
-	} else {
-		err = doClone(inputUrl, commons.WorkDir+pathToRepo)
-	}
-	if err != nil {
+	if err := doClone(inputUrl, targetPath(inputUrl), tokenFor(parsedUrl.Hostname())); err != nil {
 		// doClone has already said what went wrong
 		return err
 	}
@@ -197,10 +229,7 @@ func cloneRepo(inputUrl string, index, total int) error {
 	return nil
 }
 
-func doClone(inputUrl string, path string) error {
-	parsedUrl, _ := url.Parse(inputUrl)
-	hostnameOfRepo := parsedUrl.Hostname()
-	path = strings.ReplaceAll(path, "//", "/")
+func doClone(inputUrl string, path string, token string) error {
 	utils.Trace("Create directory "+path, true)
 	err := os.MkdirAll(path, os.ModePerm)
 	if err != nil {
@@ -218,7 +247,7 @@ func doClone(inputUrl string, path string) error {
 	}
 
 	_, err = git.PlainClone(path, false, &git.CloneOptions{
-		Auth:     &http.BasicAuth{Password: utils.GetToken(hostnameOfRepo, nil)},
+		Auth:     &http.BasicAuth{Password: token},
 		URL:      inputUrl + ".git",
 		Progress: progress,
 	})
