@@ -5,3 +5,18 @@ dist/
 demo.tape
 heimdall
 .claude/worktrees/
+
+# Deployed by pollen at session start from jedicouncil/TheJedis (pollen.yaml is
+# the lock, so none of it is committed). The .pollen.json files record an
+# absolute path. Each line is root-anchored, so it also hides a project agent
+# of the same name: remove the line before adding one of your own.
+/.claude/agents/po.md
+/.claude/agents/architect.md
+/.claude/agents/reporter.md
+/.claude/agents/challenger.md
+/.claude/agents/reviewer.md
+/.claude/agents/finaliser.md
+/.claude/agents/cleaner.md
+/.claude/skills/punisher/
+/.claude/agents/.pollen.json
+/.claude/skills/.pollen.json

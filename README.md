@@ -34,3 +34,16 @@ __*On Linux:*__ ⚠️ Use it at your own risk *for now* ⚠️
 There are available on [Release page](https://github.com/yodamad/heimdall/releases) but not well tested to be honest
 
 __*On Windows:*__ ❌ Not available for now, some compatibilities problems.
+
+## Working on Heimdall with Claude Code
+
+Starting a Claude Code session here runs `.claude/hooks/session-start.sh`. It
+uses [mise](https://mise.jdx.dev) to install a pinned, checksummed
+[pollen](https://github.com/groupbees/pollen), which deploys the shared review
+agents that `pollen.yaml` pins from
+[jedicouncil/TheJedis](https://gitlab.com/jedicouncil/TheJedis) into `.claude/`.
+Nothing it deploys is committed.
+
+Without mise the session starts as usual and says the agents were not deployed.
+The agents expect the `forge` wrapper from that same project in `~/.claude/bin`;
+its README says how to install it.

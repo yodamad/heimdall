@@ -1,0 +1,23 @@
+# Shared Claude Code agents and skills, deployed from jedicouncil/TheJedis by
+# pollen at session start (.claude/hooks/session-start.sh).
+#
+# What this deploys is not committed: see the pollen block in .gitignore.
+# Pollen has no lockfile, so this file is the lock.
+#
+# REVIEWING A CHANGE HERE
+#
+# Changing `repo` or `revision` replaces the agent files every clone reads as
+# instructions, and those files are gitignored, so this is the only place the
+# change shows. A change to either line should quote, and be reviewed on:
+#
+#   git log --oneline <old>..<new>
+#   git diff <old>..<new> -- agents/ skills/
+version: 2
+clients: claude-code
+repos:
+  - repo: https://gitlab.com/jedicouncil/TheJedis.git
+    revision: b3f9af30a6d32a1d8d81dffe5c9d6a5a77f82f1b # main, after v0.4.0
+    agents:
+      - path: agents
+    skills:
+      - path: skills

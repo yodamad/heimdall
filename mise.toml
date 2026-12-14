@@ -1,0 +1,39 @@
+# Tools for this project, managed by mise — https://mise.jdx.dev
+#
+# Only pollen is pinned here. It deploys the shared Claude Code agents and
+# skills that pollen.yaml names, and Claude Code runs it at session start
+# through .claude/hooks/session-start.sh. By hand:
+#
+#   mise run pollen:update    deploy what pollen.yaml pins
+#   mise run pollen:check     is this clone's copy stale against the pin?
+#   mise run pollen:outdated  is there a newer release than the pin?
+#
+# The language toolchain is deliberately left out: declaring it here would
+# change how everyone builds this project, which is a separate decision.
+
+# The `github:` backend and lockfile_version 4 need this. An older mise reports
+# an unknown backend rather than asking to be upgraded.
+min_version = "2026.11.2"
+
+[settings]
+# Record each release asset's sha256 in mise.lock, and commit the lock. Only an
+# install run with MISE_LOCKED=1 is held to it, which is what the hook does.
+lockfile = true
+
+[tools]
+"github:groupbees/pollen" = "0.8.0"
+
+[tasks."pollen:update"]
+description = "Deploy the shared agents and skills that pollen.yaml pins"
+env = { GIT_TERMINAL_PROMPT = "0" }
+run = "pollen update"
+
+[tasks."pollen:check"]
+description = "Report whether this clone's deployed agents match the pin"
+env = { GIT_TERMINAL_PROMPT = "0" }
+run = "pollen update --dry-run"
+
+[tasks."pollen:outdated"]
+description = "Report a release of the shared agents newer than the pin"
+env = { GIT_TERMINAL_PROMPT = "0" }
+run = "pollen outdated"
