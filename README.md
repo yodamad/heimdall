@@ -49,7 +49,7 @@ first downloads the pollen binary into mise's data directory, and every one
 fetches TheJedis from GitLab at the pinned commit, which takes a couple of
 seconds.
 
-Without mise, or offline, the session starts as usual and says the agents were
-not deployed.
-The agents expect the `forge` wrapper from that same project in `~/.claude/bin`;
-its README says how to install it.
+Without mise, or offline, the session starts as usual and says in one line that
+the agents were not deployed, or not refreshed if an earlier session left a
+copy. The agents expect the `forge` wrapper from that same project in
+`~/.claude/bin`; its README says how to install it.

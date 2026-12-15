@@ -1,22 +1,22 @@
 # Tools for this project, managed by mise — https://mise.jdx.dev
 #
-# Only pollen is pinned here. It deploys the shared Claude Code agents and
-# skills that pollen.yaml names, and Claude Code runs it at session start
-# through .claude/hooks/session-start.sh. By hand:
+# pollen deploys the shared Claude Code agents and skills that pollen.yaml
+# names, and Claude Code runs it at session start through
+# .claude/hooks/session-start.sh. By hand:
 #
 #   mise run pollen:update    deploy what pollen.yaml pins
 #   mise run pollen:check     is this clone's copy stale against the pin?
 #   mise run pollen:outdated  is there a newer release than the pin?
 
-# The `github:` backend and lockfile_version 4 need this. An older mise reports
-# an unknown backend rather than asking to be upgraded.
+# The `github:` backend and lockfile_version 4 need this version.
 min_version = "2026.11.2"
 
 [settings]
 # Record each release asset's sha256 in mise.lock, and commit the lock.
 lockfile = true
-# Tasks install nothing on their own. pollen:install does it, below, so that a
-# version or a platform mise.lock has no entry for is refused, not installed.
+# No task run in this directory installs a missing tool on its own, yours
+# included. pollen:install does it for pollen, below, so that a version or a
+# platform mise.lock has no entry for is refused, not installed.
 task.run_auto_install = false
 
 [tools]
@@ -25,7 +25,8 @@ task.run_auto_install = false
 [tasks."pollen:install"]
 description = "Install the pinned pollen, held to mise.lock"
 hide = true
-run = "MISE_LOCKED=1 mise install 'github:groupbees/pollen'"
+env = { MISE_LOCKED = "1" }
+run = "mise install github:groupbees/pollen"
 
 [tasks."pollen:update"]
 description = "Deploy the shared agents and skills that pollen.yaml pins"
