@@ -7,33 +7,40 @@
 #   mise run pollen:update    deploy what pollen.yaml pins
 #   mise run pollen:check     is this clone's copy stale against the pin?
 #   mise run pollen:outdated  is there a newer release than the pin?
-#
-# The language toolchain is deliberately left out: declaring it here would
-# change how everyone builds this project, which is a separate decision.
 
 # The `github:` backend and lockfile_version 4 need this. An older mise reports
 # an unknown backend rather than asking to be upgraded.
 min_version = "2026.11.2"
 
 [settings]
-# Record each release asset's sha256 in mise.lock, and commit the lock. Only an
-# install run with MISE_LOCKED=1 is held to it, which is what the hook does.
+# Record each release asset's sha256 in mise.lock, and commit the lock.
 lockfile = true
+# Tasks install nothing on their own. pollen:install does it, below, so that a
+# version or a platform mise.lock has no entry for is refused, not installed.
+task.run_auto_install = false
 
 [tools]
 "github:groupbees/pollen" = "0.8.0"
 
+[tasks."pollen:install"]
+description = "Install the pinned pollen, held to mise.lock"
+hide = true
+run = "MISE_LOCKED=1 mise install 'github:groupbees/pollen'"
+
 [tasks."pollen:update"]
 description = "Deploy the shared agents and skills that pollen.yaml pins"
+depends = ["pollen:install"]
 env = { GIT_TERMINAL_PROMPT = "0" }
 run = "pollen update"
 
 [tasks."pollen:check"]
 description = "Report whether this clone's deployed agents match the pin"
+depends = ["pollen:install"]
 env = { GIT_TERMINAL_PROMPT = "0" }
 run = "pollen update --dry-run"
 
 [tasks."pollen:outdated"]
 description = "Report a release of the shared agents newer than the pin"
+depends = ["pollen:install"]
 env = { GIT_TERMINAL_PROMPT = "0" }
 run = "pollen outdated"

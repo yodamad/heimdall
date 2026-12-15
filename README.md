@@ -44,6 +44,12 @@ agents that `pollen.yaml` pins from
 [jedicouncil/TheJedis](https://gitlab.com/jedicouncil/TheJedis) into `.claude/`.
 Nothing it deploys is committed.
 
-Without mise the session starts as usual and says the agents were not deployed.
+So on your machine, each new session (not a resumed one) needs the network: the
+first downloads the pollen binary into mise's data directory, and every one
+fetches TheJedis from GitLab at the pinned commit, which takes a couple of
+seconds.
+
+Without mise, or offline, the session starts as usual and says the agents were
+not deployed.
 The agents expect the `forge` wrapper from that same project in `~/.claude/bin`;
 its README says how to install it.

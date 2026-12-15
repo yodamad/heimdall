@@ -37,22 +37,25 @@ if [ -z "$mise" ]; then
   exit 0
 fi
 
-# MISE_LOCKED makes this install refuse a release whose checksum is not in
-# mise.lock. The install mise does on its own before `mise run` or `mise exec`
-# is not held to the lock, so pollen is installed here and then called by path.
+# mise checks a download against mise.lock whenever the lock has an entry for
+# it. MISE_LOCKED=1 also makes it refuse a version or a platform the lock has no
+# entry for, instead of installing it unchecked. The binary is then asked for by
+# its tool name, so that no other `pollen` in the toolset can answer.
 if ! out=$(MISE_LOCKED=1 "$mise" install 'github:groupbees/pollen' 2>&1); then
   say "not deployed, mise could not install pollen: $(why "$out")"
   exit 0
 fi
-pollen=$("$mise" which pollen 2>/dev/null)
+pollen=$("$mise" which --tool 'github:groupbees/pollen' pollen 2>/dev/null)
 if [ ! -x "$pollen" ]; then
   say "not deployed, mise installed pollen but cannot say where"
   exit 0
 fi
 
-# GIT_TERMINAL_PROMPT=0: the repository pollen.yaml names is public, so if git
-# ever asks for a password something is wrong, and it must fail, not wait.
-if ! out=$(GIT_TERMINAL_PROMPT=0 "$pollen" update 2>&1); then
+# The repository pollen.yaml names is public, so if git or ssh ever asks for a
+# password or a host key something is wrong, and it must fail, not wait: no
+# terminal prompt, no ssh prompt (a gitconfig may rewrite https to ssh), no stdin.
+if ! out=$(GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND='ssh -o BatchMode=yes' \
+    "$pollen" update </dev/null 2>&1); then
   say "not refreshed, pollen update failed: $(why "$out")"
   exit 0
 fi

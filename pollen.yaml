@@ -12,6 +12,11 @@
 #
 #   git log --oneline <old>..<new>
 #   git diff <old>..<new> -- agents/ skills/
+#   git merge-base --is-ancestor <new> origin/main && echo "on main"
+#
+# The last one matters: a forge also serves commits that were only ever
+# proposed. And if <new> adds an agent or a skill, add its path to the pollen
+# block in .gitignore in the same change, or `git add -A` will commit the copy.
 version: 2
 clients: claude-code
 repos:
