@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{#
+  umami, in Material's own `analytics` block, which base.html renders inside
+  <head>; `super()` keeps that block's default content. Why tethys and never
+  metis, and why an empty id emits nothing: see mkdocs.yml.
+
+  - `data-host-url` is absent on purpose: umami derives the collection endpoint
+    from the script's own host, so /script.js posts to /api/send on tethys.
+  - `data-domains` comes from site_url rather than being written down twice, so
+    `mkdocs serve` on localhost and any preview deployment report nothing.
+  - `rstrip('/')` because the Ingress matches /script.js Exact: `//script.js`
+    would 404.
+#}
+{% block analytics %}
+  {{ super() }}
+  {% if config.extra.umami_website_id and config.extra.umami_host and config.site_url %}
+    <script
+      defer
+      src="{{ config.extra.umami_host.rstrip('/') }}/script.js"
+      data-website-id="{{ config.extra.umami_website_id }}"
+      data-domains="{{ config.site_url.split('/')[2] }}"
+    ></script>
+  {% endif %}
+{% endblock %}
