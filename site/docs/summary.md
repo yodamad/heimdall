@@ -24,3 +24,4 @@
     * [🔩 Override option](good-morning/#override-option-override-cmds-or-o)
     * [🏗️ Override commands](good-morning/#override-commands-run-cmds-or-r)
 * [🌱 Env-info](env-info.md)
+* [🔒 Privacy](privacy.md)
