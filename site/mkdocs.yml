@@ -71,7 +71,7 @@ extra:
   umami_host: https://tethys.yodamad.fr
   # The id of the umami website declared for yodamad.github.io. Empty means no
   # script is emitted at all, so the site measures nothing until it is filled in.
-  umami_website_id: ''
+  umami_website_id: '499503b9-ec60-4e8f-be09-ddc64b6e0519'
 
 exclude_docs: |
   vhs/
