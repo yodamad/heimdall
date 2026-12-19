@@ -33,6 +33,8 @@ plugins:
 # Theme info
 theme:
   name: material
+  # overrides/main.html carries the audience measurement (see `extra` below)
+  custom_dir: overrides
   palette:
     # Palette toggle for light mode
     - scheme: slate
@@ -51,6 +53,25 @@ theme:
 
 extra_css:
   - assets/style.css
+
+# `mkdocs serve` watches docs_dir only: without this an edit to the overrides is
+# invisible until the server is restarted.
+watch:
+  - overrides
+
+# Audience measurement, read by overrides/main.html. Same mechanism as the
+# fun-with-me site: umami, self-hosted, no cookies. What it records is described
+# in docs/privacy.md, which has to move with any change made here.
+extra:
+  # The script MUST come from tethys, never from metis. Both hosts serve the same
+  # umami instance, but metis is the dashboard, reachable from the tailnet only:
+  # a tag aiming at it would not resolve for any visitor. The "Tracking code"
+  # panel of the dashboard generates the snippet with metis, so it has to be
+  # corrected by hand.
+  umami_host: https://tethys.yodamad.fr
+  # The id of the umami website declared for yodamad.github.io. Empty means no
+  # script is emitted at all, so the site measures nothing until it is filled in.
+  umami_website_id: ''
 
 exclude_docs: |
   vhs/
